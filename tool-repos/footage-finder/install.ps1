@@ -13,7 +13,7 @@
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     $Repo = 'thelastmachinist/random-plugins'
-    $ToolPath = 'davinci resolve/footage-finder'
+    $ToolPath = 'tool-repos/footage-finder'
     $Dest = Join-Path $env:LOCALAPPDATA 'footage-finder'
 
     function Say($text) { Write-Host ''; Write-Host $text -ForegroundColor Cyan }

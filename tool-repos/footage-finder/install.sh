@@ -10,7 +10,7 @@
 set -euo pipefail
 
 REPO="thelastmachinist/random-plugins"
-TOOL_PATH="davinci resolve/footage-finder"
+TOOL_PATH="tool-repos/footage-finder"
 if [ "$(uname -s)" = "Darwin" ]; then
   DEST="$HOME/Library/Application Support/footage-finder"
 else

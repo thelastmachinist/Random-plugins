@@ -1,5 +1,8 @@
 # Footage Finder
 
+> **New to this? Follow the [step-by-step picture guide](guide/how-to-set-up.png).** It walks through
+> setting it up on Windows (or a Mac) and using it from Grok or Meta Muse, with no coding.
+
 Ask your AI to "find me videos of cars drifting at night" and it searches YouTube, picks the
 good ones and opens a preview page in your browser. Play any of them right there, untick the ones
 that aren't what you wanted, pick a resolution and hit Download. They're saved as mp4 into your
@@ -58,6 +61,8 @@ program runs in the background on your computer and keeps a connection open to a
 you ask Grok or Muse for footage, the request goes to afedits.com, your computer does the search
 and the download, and the answer goes back. The videos still download straight from YouTube to
 your computer; afedits.com only passes the messages along.
+
+The [picture guide](guide/how-to-set-up.png) shows every step below.
 
 It uses your AF Edits account: AI apps can only reach your computer by signing in to the same
 account it's linked to. (AF Edits is invite only: ask whoever sent you Footage Finder for an

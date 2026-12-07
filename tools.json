@@ -5,7 +5,7 @@
       "id": "footage-finder",
       "name": "Footage Finder",
       "category": "DaVinci Resolve",
-      "path": "davinci resolve/footage-finder",
+      "path": "tool-repos/footage-finder",
       "summary": "Ask your AI for footage. It searches YouTube, you check the clips in a preview page, and the ones you keep download as mp4 into your stock footage folder, ready to drag into DaVinci Resolve.",
       "works_with": [
         "Claude Desktop",

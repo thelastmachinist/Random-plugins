@@ -15,7 +15,8 @@ from pathlib import Path
 import yt_dlp
 from yt_dlp.utils import match_filter_func
 
-DEFAULT_FOLDER = Path.home() / "Videos" / "Stock Footage"
+# Macs call the videos folder "Movies"; Windows and Linux call it "Videos".
+DEFAULT_FOLDER = Path.home() / ("Movies" if sys.platform == "darwin" else "Videos") / "Stock Footage"
 _WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
 
@@ -34,7 +35,7 @@ def default_resolution() -> int:
 
 
 def footage_dir() -> Path:
-    """The stock footage folder: FOOTAGE_DIR if set, else ~/Videos/Stock Footage."""
+    """The stock footage folder: FOOTAGE_DIR if set, else Stock Footage in ~/Videos (~/Movies on a Mac)."""
     path = Path(os.environ.get("FOOTAGE_DIR") or DEFAULT_FOLDER).expanduser()
     path.mkdir(parents=True, exist_ok=True)
     return path

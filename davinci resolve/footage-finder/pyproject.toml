@@ -14,6 +14,7 @@ dependencies = [
 [project.scripts]
 footage-finder = "footage_finder.cli:main"
 footage-finder-mcp = "footage_finder.server:main"
+footage-finder-setup = "footage_finder.setup_apps:main"
 
 [build-system]
 requires = ["hatchling"]

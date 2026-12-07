@@ -3,8 +3,9 @@
 #   irm https://afedits.com/toolrepos/footage-finder/install.ps1 | iex
 #
 # Installs uv (which brings its own Python), downloads Footage Finder from
-# github.com/thelastmachinist/random-plugins, installs what it needs, and connects it
-# to Claude Desktop and/or Codex. Running it again updates to the newest version.
+# github.com/thelastmachinist/random-plugins, installs what it needs, connects it to
+# Claude Desktop and/or Codex, and (if you say yes) links it for cloud AI apps like Grok
+# and Meta Muse. Running it again updates to the newest version.
 
 & {
     $ErrorActionPreference = 'Stop'
@@ -25,6 +26,11 @@
         Write-Host 'Quit Claude Desktop (right-click its icon by the clock, then Quit) and Codex, then press Enter.'
         [void](Read-Host)
     }
+    # The cloud link runs in the background (pythonw.exe -m footage_finder.relay): stop it while its files are
+    # replaced. Setup starts it again.
+    Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe' OR Name = 'python.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -like '*footage_finder.relay*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
     # 1. uv
     function Find-Uv {
@@ -72,7 +78,15 @@
     & $uv sync --directory $Dest --quiet
     if ($LASTEXITCODE -ne 0) { Fail "couldn't install its packages." }
 
-    # 4. connect it to the AI apps
+    # 4. connect it to the AI apps (and cloud ones)
     & $uv run --directory $Dest footage-finder-setup --uv $uv
     if ($LASTEXITCODE -ne 0) { Fail 'connecting it to your AI apps went wrong (see above).' }
+
+    # Setup starts the cloud link if you said yes; start it from here too, so closing this window can't end it.
+    # (Only one copy ever runs.)
+    $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    $pythonw = Join-Path $Dest '.venv\Scripts\pythonw.exe'
+    if ((Get-ItemProperty -Path $runKey -Name 'Footage Finder' -ErrorAction SilentlyContinue) -and (Test-Path $pythonw)) {
+        Start-Process -FilePath $pythonw -ArgumentList '-m', 'footage_finder.relay' -WorkingDirectory $HOME -WindowStyle Hidden
+    }
 }

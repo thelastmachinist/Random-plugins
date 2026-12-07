@@ -106,21 +106,7 @@ def download_videos(
 @mcp.tool()
 def check_downloads() -> list[dict]:
     """Show downloads started in this session, from the preview page or download_videos."""
-    out = []
-    for j in jobs.all_summaries():
-        out.append(
-            {
-                "job": j["job"],
-                "status": j["status"],
-                "folder": j["folder"],
-                "resolution": f"up to {j['resolution']}p",
-                "progress": j["progress"],
-                "downloaded": [r["file"] for r in j["results"] if r["ok"]],
-                "notes": [r["note"] for r in j["results"] if r.get("note")],
-                "failed": [{"url": r["url"], "error": r["error"]} for r in j["results"] if not r["ok"]],
-            }
-        )
-    return out
+    return jobs.report()
 
 
 def main() -> None:

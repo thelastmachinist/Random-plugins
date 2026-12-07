@@ -7,7 +7,15 @@
       "category": "DaVinci Resolve",
       "path": "davinci resolve/footage-finder",
       "summary": "Ask your AI for footage. It searches YouTube, you check the clips in a preview page, and the ones you keep download as mp4 into your stock footage folder, ready to drag into DaVinci Resolve.",
-      "works_with": ["Claude Desktop", "Codex", "Claude Code"],
+      "works_with": [
+        "Claude Desktop",
+        "Codex",
+        "Claude Code",
+        "Grok",
+        "Meta Muse",
+        "ChatGPT",
+        "claude.ai"
+      ],
       "install": {
         "windows": "install.ps1",
         "mac": "install.sh"

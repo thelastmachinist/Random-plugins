@@ -5,9 +5,10 @@ good ones and opens a preview page in your browser. Play any of them right there
 that aren't what you wanted, pick a resolution and hit Download. They're saved as mp4 into your
 stock footage folder. From there, drag them into DaVinci Resolve's Media Pool.
 
-It's an MCP server, so it plugs into AI apps that support MCP: Claude Desktop, Claude Code,
-Codex, Muse Code and others. It uses the AI subscription you already have, with no API keys.
-There's also a plain command-line version that works with no AI at all.
+It's an MCP server, so it plugs into AI apps that support MCP: Claude Desktop, Claude Code and
+Codex on your computer, and cloud apps like Grok and Meta Muse (also from your phone) through
+afedits.com. It uses the AI subscription you already have, with no API keys. There's also a plain
+command-line version that works with no AI at all.
 
 Downloads come in as H.264 mp4, which the free version of Resolve plays fine. You choose the
 resolution on the preview page (480p, 720p, 1080p, 1440p or 4K). If a video isn't available at
@@ -29,10 +30,10 @@ Have Claude Desktop (or Codex) installed and opened at least once, then paste on
   curl -fsSL https://afedits.com/toolrepos/footage-finder/install.sh | bash
   ```
 
-It asks where your stock footage folder is and which resolution to start on, sets everything
-up (Python included, a minute or two the first time), and connects itself to Claude Desktop and
-Codex, whichever you have. Your existing app settings are backed up first. Then quit the AI app
-completely and open it again.
+It asks where your stock footage folder is, which resolution to start on, and whether you want
+it in cloud AI apps too (see below). It sets everything up (Python included, a minute or two the
+first time) and connects itself to Claude Desktop and Codex, whichever you have. Your existing app
+settings are backed up first. Then quit the AI app completely and open it again.
 
 Run the same line again any time to update. That also gets the newest YouTube downloader, which
 is the fix when downloads suddenly stop working.
@@ -49,6 +50,40 @@ is the fix when downloads suddenly stop working.
    `FOOTAGE_DIR` (stock footage folder) and `FOOTAGE_RES` (starting resolution, e.g. `1080`).
 
 </details>
+
+## Grok, Meta Muse and other cloud AI apps
+
+Cloud AI apps can't reach a program on your computer, so this goes through afedits.com: a small
+program runs in the background on your computer and keeps a connection open to afedits.com. When
+you ask Grok or Muse for footage, the request goes to afedits.com, your computer does the search
+and the download, and the answer goes back. The videos still download straight from YouTube to
+your computer; afedits.com only passes the messages along.
+
+Say yes when the installer asks about cloud AI apps. At the end it prints an address like
+`https://afedits.com/toolrepos/footage-finder/mcp/ffk_...`. Then:
+
+- **Grok:** go to grok.com/connectors, choose New connector, then Custom, and paste the address.
+- **Meta Muse:** add a custom connector. If it asks for the address and a key separately, the
+  installer printed both (the address without the key on the end, and the key). Then switch on
+  all of Footage Finder's tools in the connector's settings: Muse only uses the ones that are on.
+- **ChatGPT, claude.ai and others:** add a custom connector with the address.
+
+The preview link the AI gives you opens on your phone or any computer. Press Download there and
+the clips download to your computer. Your computer has to be on and awake for any of this.
+The background program starts by itself when you sign in.
+
+Keep the address private: anyone who has it can make your computer download YouTube videos
+into your stock footage folder (nothing else). To see it again, or to get a new one if it got
+out, run the install line again, or:
+
+```
+uv run --directory "PATH/TO/footage-finder" footage-finder-relay --link
+uv run --directory "PATH/TO/footage-finder" footage-finder-relay --new-link
+```
+
+`--unlink` disconnects your computer and stops the background program starting at sign-in. Its
+log is in `%APPDATA%\footage-finder\relay.log` on Windows and `~/.config/footage-finder/relay.log`
+on a Mac.
 
 ## Using it
 
@@ -88,6 +123,10 @@ resolution. Add `--no-preview` to pick by number in the terminal instead (`1 3 5
   to get the newest downloader, then restart your AI app.
 - **The preview page didn't open**: copy the link the AI (or the terminal) gives you into your
   browser.
+- **Grok or Muse says Footage Finder isn't running on your PC**: turn the computer on or wake it
+  up. If it still says so, run the install line again (it restarts the background program).
+  On a Mac, check System Settings > General > Login Items: "python" must be allowed in the
+  background.
 - **A video says "unavailable" in the preview**: some uploaders block playing their videos on
   other sites. Use the "YouTube ↗" link on that card to watch it there.
 - **A clip won't play in Resolve**: the download result will have said it isn't H.264. Ask the

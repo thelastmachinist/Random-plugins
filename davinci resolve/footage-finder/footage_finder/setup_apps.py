@@ -1,7 +1,10 @@
-"""Connect Footage Finder to the AI apps on this computer (run by the installers).
+"""Connect Footage Finder to the AI apps on this computer, and to cloud AI apps (run by the installers).
 
 Adds a "footage-finder" entry to Claude Desktop's and Codex's settings, whichever are installed. Existing settings are
 backed up first and every other entry is left as it was. A settings file that can't be read is not touched.
+
+For cloud AI apps (Grok, Meta Muse...), it links this PC to afedits.com and sets the link (relay.py) to start at
+sign-in, then prints the address to give those apps.
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from . import core
+from . import autostart, core, relay
 
 NAME = "footage-finder"
 
@@ -141,6 +144,16 @@ def _ask_folder(default: Path) -> Path:
             print(f"  Can't use that folder ({e.strerror}). Try another.")
 
 
+def _ask_yes(question: str, default: bool = True) -> bool:
+    while True:
+        answer = _ask(f"{question} (y/n)", "yes" if default else "no").lower()
+        if answer in ("y", "yes"):
+            return True
+        if answer in ("n", "no"):
+            return False
+        print("  Type y or n.")
+
+
 def _ask_resolution(default: int) -> int:
     while True:
         answer = _ask("Default download resolution: 720, 1080, 1440 or 2160 (4K)? You can change it per download.",
@@ -162,6 +175,10 @@ def main() -> None:
     p.add_argument("--res", type=int, help="default resolution (skips the question)")
     p.add_argument("--yes", action="store_true", help="don't ask anything; use defaults for what isn't given")
     p.add_argument("--no-check", action="store_true", help="skip the test search at the end")
+    p.add_argument("--cloud", action="store_true", help="set up cloud AI apps without asking")
+    p.add_argument("--no-cloud", action="store_true", help="don't set up cloud AI apps (Grok, Meta Muse...)")
+    p.add_argument("--server", default=os.environ.get("FOOTAGE_FINDER_SERVER") or relay.SERVER, help=argparse.SUPPRESS)
+    p.add_argument("--no-start", action="store_true", help=argparse.SUPPRESS)  # (tests: link, but start nothing)
     args = p.parse_args()
 
     project = Path(__file__).resolve().parent.parent
@@ -175,6 +192,9 @@ def main() -> None:
     else:
         folder = _ask_folder(core.DEFAULT_FOLDER)
     res = args.res or (1080 if args.yes else _ask_resolution(1080))
+    cloud = not args.no_cloud and (args.cloud or args.yes or _ask_yes(
+        "Use it from cloud AI apps too, like Grok and Meta Muse (and on your phone)? That keeps a small program\n"
+        "  running in the background on this PC, connected to afedits.com."))
 
     entry = {
         "command": args.uv,
@@ -200,6 +220,26 @@ def main() -> None:
         except Exception as e:  # noqa: BLE001 - tell the user, don't fail the install
             print(f"no: {str(e).splitlines()[0][:200]}\n  The tool is installed; try again later or off any VPN.")
 
+    linked, cloud_note = None, None
+    if cloud:
+        print("\nLinking this PC for cloud AI apps...", end=" ", flush=True)
+        try:
+            linked = relay.ensure_linked(args.server)
+            linked.update(folder=str(folder), resolution=res)
+            relay.save_settings(linked)
+            print("done.")
+        except Exception as e:  # noqa: BLE001 - the rest of the install still works
+            why = str(e).splitlines()[0][:200] if isinstance(e, RuntimeError) else type(e).__name__  # (not a URL dump)
+            print(f"couldn't reach afedits.com ({why}).")
+            cloud_note = "Cloud AI apps aren't set up: run the install line again later to try again."
+        if linked and not args.no_start:
+            try:
+                cloud_note = autostart.install()
+            except Exception as e:  # noqa: BLE001
+                start = " ".join(f'"{a}"' if " " in a else a for a in autostart.command())
+                cloud_note = (f"Couldn't set it to start by itself ({str(e).splitlines()[0][:200]}).\n"
+                              f"Start it yourself with: {start}")
+
     print(f"\nClips will be saved in: {folder}  (up to {res}p unless you pick otherwise)")
     command = f'"{args.uv}" run --directory "{project}" footage-finder-mcp'
     if connected:
@@ -211,9 +251,14 @@ def main() -> None:
         print(f"\n{app} is installed, but its settings file couldn't be changed safely (see above), so it isn't")
         print("connected. Fix or delete that file, then run the installer again.")
     if not targets:
-        print("\nInstalled, but no Claude Desktop or Codex was found on this computer to connect it to.")
-        print("Install Claude Desktop (claude.ai/download), open it once, then run the installer again.")
-        print(f"For another AI app, add a local MCP server with this command:\n  {command}")
+        print("\nNo Claude Desktop or Codex was found on this computer to connect it to." if linked else
+              "\nInstalled, but no Claude Desktop or Codex was found on this computer to connect it to.")
+        print("To use one, install it (Claude Desktop: claude.ai/download), open it once, then run the installer again.")
+        print(f"For another AI app on this computer, add a local MCP server with this command:\n  {command}")
+    if linked:
+        print("\n" + relay.link_text(linked))
+    if cloud_note:
+        print(("  " if linked else "\n") + cloud_note.replace("\n", "\n  " if linked else "\n"))
 
 
 if __name__ == "__main__":

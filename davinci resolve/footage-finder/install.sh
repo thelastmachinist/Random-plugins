@@ -4,8 +4,9 @@
 #   curl -fsSL https://afedits.com/toolrepos/footage-finder/install.sh | bash
 #
 # Installs uv (which brings its own Python), downloads Footage Finder from
-# github.com/thelastmachinist/random-plugins, installs what it needs, and connects it
-# to Claude Desktop and/or Codex. Running it again updates to the newest version.
+# github.com/thelastmachinist/random-plugins, installs what it needs, connects it to
+# Claude Desktop and/or Codex, and (if you say yes) links it for cloud AI apps like Grok
+# and Meta Muse. Running it again updates to the newest version.
 set -euo pipefail
 
 REPO="thelastmachinist/random-plugins"
@@ -45,6 +46,12 @@ curl -fsSL "https://codeload.github.com/$REPO/tar.gz/HEAD" | tar -xz -C "$TMP" |
 SRC="$(find "$TMP" -mindepth 1 -maxdepth 1 -type d | head -n 1)/$TOOL_PATH"
 [ -f "$SRC/pyproject.toml" ] || fail "the download didn't contain $TOOL_PATH."
 mkdir -p "$DEST"
+# The cloud link (if it's running) stops while its code is replaced; setup starts it again.
+if [ "$(uname -s)" = "Darwin" ]; then
+  launchctl bootout "gui/$(id -u)/com.afedits.footage-finder" 2>/dev/null || true
+elif command -v systemctl >/dev/null 2>&1; then
+  systemctl --user stop footage-finder-relay.service 2>/dev/null || true
+fi
 # Replace the code but keep the installed packages (.venv), so updates are quick.
 find "$DEST" -mindepth 1 -maxdepth 1 ! -name .venv -exec rm -rf {} +
 cp -R "$SRC/." "$DEST/"
@@ -53,7 +60,7 @@ cp -R "$SRC/." "$DEST/"
 say "Installing what it needs (a minute or two the first time)..."
 "$UV" sync --directory "$DEST" --quiet || fail "couldn't install its packages."
 
-# 4. connect it to the AI apps. Questions are read from the keyboard, not from this script's pipe.
+# 4. connect it to the AI apps (and cloud ones). Questions are read from the keyboard, not from this script's pipe.
 if { true </dev/tty; } 2>/dev/null; then
   "$UV" run --directory "$DEST" footage-finder-setup --uv "$UV" </dev/tty
 else

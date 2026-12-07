@@ -8,7 +8,7 @@ set it up. The ones listed in [`tools.json`](tools.json) also appear, with one-l
 
 | Tool | What it does |
 | --- | --- |
-| [Footage Finder](davinci%20resolve/footage-finder) | Ask your AI (Claude Desktop, Codex) for footage: it searches YouTube, you preview the clips in your browser, and the ones you keep download as mp4 into your stock footage folder. |
+| [Footage Finder](davinci%20resolve/footage-finder) | Ask your AI (Claude Desktop, Codex, Grok, Meta Muse) for footage: it searches YouTube, you preview the clips in your browser (or on your phone), and the ones you keep download as mp4 into your stock footage folder. |
 
 ## Adding a tool
 

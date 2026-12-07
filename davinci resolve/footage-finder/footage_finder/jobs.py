@@ -66,3 +66,22 @@ def all_summaries() -> list[dict]:
     with _lock:
         ids = list(_jobs)
     return [s for s in (summary(i) for i in ids) if s]
+
+
+def report() -> list[dict]:
+    """Every job, as the AI is told about it (check_downloads)."""
+    out = []
+    for j in all_summaries():
+        out.append(
+            {
+                "job": j["job"],
+                "status": j["status"],
+                "folder": j["folder"],
+                "resolution": f"up to {j['resolution']}p",
+                "progress": j["progress"],
+                "downloaded": [r["file"] for r in j["results"] if r["ok"]],
+                "notes": [r["note"] for r in j["results"] if r.get("note")],
+                "failed": [{"url": r["url"], "error": r["error"]} for r in j["results"] if not r["ok"]],
+            }
+        )
+    return out

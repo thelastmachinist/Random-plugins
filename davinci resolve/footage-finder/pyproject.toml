@@ -9,12 +9,14 @@ dependencies = [
     "mcp>=2.3,<3",
     "imageio-ffmpeg",
     "deno",
+    "requests",
 ]
 
 [project.scripts]
 footage-finder = "footage_finder.cli:main"
 footage-finder-mcp = "footage_finder.server:main"
 footage-finder-setup = "footage_finder.setup_apps:main"
+footage-finder-relay = "footage_finder.relay:main"
 
 [build-system]
 requires = ["hatchling"]

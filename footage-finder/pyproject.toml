@@ -1,0 +1,20 @@
+[project]
+name = "footage-finder"
+version = "0.1.0"
+description = "Ask an AI to find YouTube videos and download them as mp4 into a stock footage folder."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "yt-dlp[default]",
+    "mcp>=2.3,<3",
+    "imageio-ffmpeg",
+    "deno",
+]
+
+[project.scripts]
+footage-finder = "footage_finder.cli:main"
+footage-finder-mcp = "footage_finder.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

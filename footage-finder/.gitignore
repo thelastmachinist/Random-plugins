@@ -1,0 +1,4 @@
+.venv/
+__pycache__/
+# not locked on purpose: a fresh install should get the newest yt-dlp
+uv.lock

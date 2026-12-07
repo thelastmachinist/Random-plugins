@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Footage preview</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #101113; --card: #1b1d21; --line: #2b2e34;
+    --text: #ecedef; --muted: #9b9fa7; --accent: #4f8cff; --ok: #3ecf8e; --bad: #ff7070;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: 88px;
+  }
+  header { padding: 24px 28px 4px; display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  header div { flex: 1; min-width: 260px; }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  .hint { color: var(--muted); margin: 0; }
+  .ghost {
+    font: inherit; font-size: 13px; background: none; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer;
+  }
+  .ghost:hover { color: var(--text); border-color: #3a3e46; }
+  main {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 18px; padding: 16px 28px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    overflow: hidden; display: flex; flex-direction: column; transition: opacity .15s;
+  }
+  .card.off { opacity: .45; }
+  .media { position: relative; aspect-ratio: 16 / 9; background: #000; cursor: pointer; }
+  .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .play { position: absolute; inset: 0; display: grid; place-items: center; opacity: .8; transition: opacity .15s; }
+  .media:hover .play { opacity: 1; }
+  .play span {
+    width: 54px; height: 54px; border-radius: 50%; background: rgba(0, 0, 0, .62);
+    display: grid; place-items: center;
+  }
+  .play span::before {
+    content: ""; margin-left: 5px;
+    border-left: 18px solid #fff; border-top: 11px solid transparent; border-bottom: 11px solid transparent;
+  }
+  .dur {
+    position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, .8);
+    padding: 1px 6px; border-radius: 4px; font-size: 12px; font-variant-numeric: tabular-nums;
+  }
+  .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 5px; }
+  label.pick { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  label.pick input { margin: 2px 0 0; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+  .title {
+    font-weight: 500; overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .meta, .state { margin-left: 26px; font-size: 12.5px; }
+  .meta { color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+  .meta a { color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .meta a:hover { color: var(--text); }
+  .state:empty { display: none; }
+  .state.ok { color: var(--ok); }
+  .state.bad { color: var(--bad); }
+  .state.busy { color: var(--accent); }
+  footer {
+    position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center;
+    gap: 16px; flex-wrap: wrap; padding: 14px 28px;
+    background: rgba(22, 23, 26, .96); border-top: 1px solid var(--line);
+  }
+  .count { font-variant-numeric: tabular-nums; min-width: 104px; }
+  select {
+    font: inherit; background: var(--card); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-left: 6px;
+  }
+  .go {
+    font: inherit; font-weight: 600; background: var(--accent); color: #fff;
+    border: 0; border-radius: 6px; padding: 8px 18px; cursor: pointer;
+  }
+  .go:disabled { background: #2c3443; color: var(--muted); cursor: default; }
+  .msg { font-size: 13px; }
+  .msg.bad { color: var(--bad); }
+  .where {
+    margin-left: auto; color: var(--muted); font-size: 12.5px; max-width: 40%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="heading"></h1>
+    <p class="hint">Click a thumbnail to play it. Untick anything that isn't what you wanted, then download.</p>
+  </div>
+  <button class="ghost" id="all">Select all</button>
+  <button class="ghost" id="none">Select none</button>
+</header>
+<main id="grid"></main>
+<footer>
+  <span class="count" id="count"></span>
+  <label>Resolution<select id="res"></select></label>
+  <button class="go" id="go">Download</button>
+  <span class="msg" id="msg"></span>
+  <span class="where" id="where"></span>
+</footer>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById("data").textContent);
+const base = location.pathname.replace(/\/$/, "");
+const $ = id => document.getElementById(id);
+const cards = new Map();  // url -> {card, media, box, state, v}
+let playing = null;
+let polling = null;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function views(n) {
+  if (n == null) return "";
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M views";
+  if (n >= 1e3) return Math.round(n / 1e3) + "K views";
+  return n + " views";
+}
+
+function showThumb(c) {
+  c.media.replaceChildren();
+  if (c.v.thumbnail) {
+    const img = el("img");
+    img.src = c.v.thumbnail; img.alt = ""; img.loading = "lazy";
+    c.media.append(img);
+  }
+  const p = el("div", "play"); p.append(el("span"));
+  c.media.append(p);
+  if (c.v.duration && c.v.duration !== "unknown") c.media.append(el("span", "dur", c.v.duration));
+}
+
+function play(c) {
+  if (playing === c) return;
+  if (playing) showThumb(playing);  // one video plays at a time
+  if (!c.v.id) { window.open(c.v.url, "_blank", "noopener"); return; }
+  const f = el("iframe");
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.v.id)}?autoplay=1&rel=0&playsinline=1`;
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  c.media.replaceChildren(f);
+  playing = c;
+}
+
+const n = data.videos.length;
+$("heading").textContent = `${n} video${n === 1 ? "" : "s"} to check`;
+$("where").textContent = "Saving to " + data.folder;
+$("where").title = data.folder;
+
+const resolutions = [...new Set([...data.resolutions, data.resolution])].sort((a, b) => a - b);
+for (const r of resolutions) {
+  const o = el("option", null, r === 2160 ? "up to 4K" : `up to ${r}p`);
+  o.value = r;
+  o.selected = r === data.resolution;
+  $("res").append(o);
+}
+
+for (const v of data.videos) {
+  const card = el("article", "card");
+  const media = el("div", "media");
+  const body = el("div", "body");
+  const pick = el("label", "pick");
+  const box = el("input"); box.type = "checkbox"; box.checked = true;
+  pick.append(box, el("span", "title", v.title || v.url));
+  const meta = el("div", "meta");
+  meta.append(el("span", null, [v.channel, views(v.views)].filter(Boolean).join(" · ")));
+  const yt = el("a", null, v.id ? "YouTube ↗" : "Open ↗");
+  yt.href = v.url; yt.target = "_blank"; yt.rel = "noopener";
+  meta.append(yt);
+  const state = el("div", "state");
+  body.append(pick, meta, state);
+  card.append(media, body);
+  $("grid").append(card);
+
+  const c = { card, media, box, state, v };
+  cards.set(v.url, c);
+  showThumb(c);
+  media.addEventListener("click", () => play(c));
+  box.addEventListener("change", update);
+}
+
+function selected() { return [...cards.values()].filter(c => c.box.checked); }
+
+function update() {
+  for (const c of cards.values()) c.card.classList.toggle("off", !c.box.checked);
+  const k = selected().length;
+  $("count").textContent = `${k} of ${cards.size} selected`;
+  if (!polling) {
+    $("go").disabled = k === 0;
+    $("go").textContent = k ? `Download ${k}` : "Download";
+  }
+}
+
+function setState(url, cls, text) {
+  const c = cards.get(url);
+  if (!c) return;
+  c.state.className = "state " + cls;
+  c.state.textContent = text;
+}
+
+function message(text, bad = false) {
+  $("msg").textContent = text;
+  $("msg").className = "msg" + (bad ? " bad" : "");
+}
+
+const LOST = "Lost connection. Is your AI app (or the terminal window) still open?";
+
+$("all").onclick = () => { cards.forEach(c => { c.box.checked = true; }); update(); };
+$("none").onclick = () => { cards.forEach(c => { c.box.checked = false; }); update(); };
+
+$("go").onclick = async () => {
+  const urls = selected().map(c => c.v.url);
+  if (!urls.length) return;
+  $("go").disabled = true;
+  $("go").textContent = "Downloading…";
+  urls.forEach(u => setState(u, "busy", "Waiting…"));
+  try {
+    const r = await fetch(base + "/download", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ urls, resolution: Number($("res").value) }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Couldn't start the download.");
+    poll();
+  } catch (e) {
+    message(e instanceof TypeError ? LOST : e.message, true);
+    urls.forEach(u => setState(u, "", ""));
+    update();
+  }
+};
+
+function poll() {
+  clearInterval(polling);
+  const tick = async () => {
+    let j;
+    try {
+      j = await (await fetch(base + "/status")).json();
+    } catch {
+      clearInterval(polling); polling = null;
+      message(LOST, true); update();
+      return;
+    }
+    for (const job of j.jobs) {
+      for (const r of job.results) {
+        if (r.ok) setState(r.url, "ok", "✓ Saved" + (r.resolution ? ` · ${r.resolution}` : "") + (r.note ? ` · ${r.note}` : ""));
+        else setState(r.url, "bad", "✗ " + r.error);
+      }
+      if (job.current) setState(job.current, "busy", "Downloading…");
+    }
+    const last = j.jobs[j.jobs.length - 1];
+    if (!last) return;
+    const done = last.results.length, total = last.urls.length;
+    if (last.status !== "finished") {
+      message(`Downloading ${Math.min(done + 1, total)} of ${total}…`);
+      return;
+    }
+    clearInterval(polling); polling = null;
+    const saved = last.results.filter(r => r.ok).length, failed = done - saved;
+    message(`Done: ${saved} saved${failed ? `, ${failed} failed` : ""}.`, saved === 0);
+    update();
+  };
+  polling = setInterval(tick, 1200);
+  tick();
+}
+
+update();
+</script>
+</body>
+</html>

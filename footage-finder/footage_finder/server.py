@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-import threading
-import time
-from itertools import count
-
 from mcp.server.mcpserver import MCPServer
 
-from . import core
+from . import core, jobs, preview
 
 INSTRUCTIONS = """\
 Finds videos on YouTube and downloads them as mp4 into the user's stock footage folder,
@@ -20,18 +16,16 @@ How to work:
   footage instead of vlogs and commentary. Run more than one search when the first is thin.
 - Prefer short videos (under about 10 minutes) that look like they are mostly footage.
   Skip compilations with commentary, reaction videos and podcasts unless asked.
-- If the user asked you to download, pick the most relevant results and call
-  download_videos with a short folder_name describing the request. Otherwise show the list
-  (title, channel, length, link) and ask which ones to download.
-- Downloads run in the background. Tell the user where the files are going, then use
-  check_downloads if they ask how it is going.
+- Then call preview_videos with the best candidates (usually 6-12). It opens a page in the
+  user's browser where they watch each video, untick what they don't want, choose the
+  resolution and start the download themselves. Tell them the page is open (and give the
+  link in case it didn't open), and that the download starts from there.
+- Only call download_videos directly if the user says to skip the preview.
+- If the user names a resolution ("in 4K", "720p is fine"), pass it as resolution.
+- Use check_downloads when the user asks what got downloaded or how it is going.
 """
 
 mcp = MCPServer("footage-finder", instructions=INSTRUCTIONS)
-
-_jobs: dict[int, dict] = {}
-_job_ids = count(1)
-_lock = threading.Lock()
 
 
 @mcp.tool()
@@ -49,70 +43,84 @@ def search_youtube(query: str, max_results: int = 10, max_minutes: float | None 
 
 
 @mcp.tool()
-def download_videos(
-    urls: list[str],
-    folder_name: str | None = None,
-    max_resolution: int = 1080,
-    max_minutes: float = 30,
-) -> dict:
-    """Download YouTube videos as mp4 into the stock footage folder, in the background.
+def preview_videos(urls: list[str], folder_name: str | None = None, resolution: int | None = None) -> dict:
+    """Open a preview page in the user's browser so they can check the videos before downloading.
+
+    On the page they can play each video, untick the ones they don't want, pick a resolution
+    and press Download. Downloads start from the page, not from this call.
 
     Args:
-        urls: YouTube video links to download.
-        folder_name: Optional subfolder inside the stock footage folder, e.g. "night drifting".
-        max_resolution: Highest resolution, as the "p" number: 720, 1080, 2160 (4K).
-        max_minutes: Skip videos longer than this, so a long video isn't downloaded by mistake.
-
-    Returns at once with a job id and the folder; the files appear there as each finishes.
+        urls: YouTube links to show, usually the best results from search_youtube.
+        folder_name: Subfolder in the stock footage folder for these clips, e.g. "night drifting".
+        resolution: Resolution to pre-select: 480, 720, 1080, 1440 or 2160 (4K).
+            Leave out to use the user's default.
     """
     if not urls:
         return {"error": "No links given."}
-    folder = core.target_folder(folder_name)
-    job_id = next(_job_ids)
-    job = {
-        "job": job_id,
-        "folder": str(folder),
-        "total": len(urls),
-        "done": [],
-        "failed": [],
-        "status": "downloading",
-        "started": time.strftime("%H:%M:%S"),
-    }
-    with _lock:
-        _jobs[job_id] = job
-
-    def run() -> None:
-        for url in urls:
-            result = core.download(url, folder, max_resolution=max_resolution, max_minutes=max_minutes)
-            with _lock:
-                (job["done"] if result["ok"] else job["failed"]).append(result)
-        with _lock:
-            job["status"] = "finished"
-
-    threading.Thread(target=run, daemon=True).start()
+    videos = [core.video_info(u) for u in dict.fromkeys(urls)]
+    link = preview.create(videos, folder_name=folder_name, resolution=resolution)
+    opened = preview.open_in_browser(link)
     return {
-        "job": job_id,
-        "folder": str(folder),
-        "message": f"Downloading {len(urls)} video(s) into {folder}. Use check_downloads to see progress.",
+        "preview_url": link,
+        "opened_in_browser": opened,
+        "videos": len(videos),
+        "folder": str(core.folder_path(folder_name)),
+        "message": (
+            "The preview is open in the browser. The user picks the videos and resolution there "
+            "and starts the download; use check_downloads to see what they downloaded."
+            if opened
+            else "Couldn't open the browser. Give the user preview_url to open themselves."
+        ),
+    }
+
+
+@mcp.tool()
+def download_videos(
+    urls: list[str],
+    folder_name: str | None = None,
+    resolution: int | None = None,
+    max_minutes: float = 30,
+) -> dict:
+    """Download videos straight away, without the preview. Use only if the user asks to skip it.
+
+    Args:
+        urls: YouTube video links to download.
+        folder_name: Subfolder in the stock footage folder, e.g. "night drifting".
+        resolution: Highest resolution: 480, 720, 1080, 1440 or 2160 (4K). Leave out for the
+            user's default.
+        max_minutes: Skip videos longer than this, so a long video isn't downloaded by mistake.
+
+    Runs in the background and returns at once; the files appear in the folder as each finishes.
+    """
+    if not urls:
+        return {"error": "No links given."}
+    res = resolution or core.default_resolution()
+    job = jobs.start(list(dict.fromkeys(urls)), core.folder_path(folder_name), res, max_minutes)
+    return {
+        "job": job["job"],
+        "folder": job["folder"],
+        "message": f"Downloading {len(job['urls'])} video(s) at up to {res}p into {job['folder']}.",
     }
 
 
 @mcp.tool()
 def check_downloads() -> list[dict]:
-    """Show the progress of downloads started in this session: finished files and any failures."""
-    with _lock:
-        return [
+    """Show downloads started in this session, from the preview page or download_videos."""
+    out = []
+    for j in jobs.all_summaries():
+        out.append(
             {
                 "job": j["job"],
                 "status": j["status"],
                 "folder": j["folder"],
-                "progress": f"{len(j['done']) + len(j['failed'])}/{j['total']}",
-                "downloaded": [d.get("file") for d in j["done"]],
-                "notes": [d["note"] for d in j["done"] if d.get("note")],
-                "failed": [{"url": f["url"], "error": f["error"]} for f in j["failed"]],
+                "resolution": f"up to {j['resolution']}p",
+                "progress": j["progress"],
+                "downloaded": [r["file"] for r in j["results"] if r["ok"]],
+                "notes": [r["note"] for r in j["results"] if r.get("note")],
+                "failed": [{"url": r["url"], "error": r["error"]} for r in j["results"] if not r["ok"]],
             }
-            for j in _jobs.values()
-        ]
+        )
+    return out
 
 
 def main() -> None:

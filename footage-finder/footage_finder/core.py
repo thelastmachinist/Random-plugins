@@ -19,6 +19,20 @@ DEFAULT_FOLDER = Path.home() / "Videos" / "Stock Footage"
 _WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
 
+RESOLUTIONS = [480, 720, 1080, 1440, 2160]
+
+# Videos seen in searches, so a preview can show their title and thumbnail.
+_seen: dict[str, dict] = {}
+
+
+def default_resolution() -> int:
+    """FOOTAGE_RES if set (e.g. 720, 1080, 2160), else 1080."""
+    try:
+        return int(os.environ.get("FOOTAGE_RES", "").lower().rstrip("p") or 1080)
+    except ValueError:
+        return 1080
+
+
 def footage_dir() -> Path:
     """The stock footage folder: FOOTAGE_DIR if set, else ~/Videos/Stock Footage."""
     path = Path(os.environ.get("FOOTAGE_DIR") or DEFAULT_FOLDER).expanduser()
@@ -100,19 +114,51 @@ def search(query: str, max_results: int = 10, max_minutes: float | None = None) 
         duration = entry.get("duration")
         if max_minutes and duration and duration > max_minutes * 60:
             continue
-        results.append(
-            {
-                "title": entry.get("title"),
-                "url": entry.get("url") or f"https://www.youtube.com/watch?v={entry.get('id')}",
-                "channel": entry.get("channel") or entry.get("uploader"),
-                "duration": _fmt_duration(duration),
-                "duration_seconds": duration,
-                "views": entry.get("view_count"),
-            }
-        )
+        vid = entry.get("id")
+        video = {
+            "title": entry.get("title"),
+            "url": entry.get("url") or f"https://www.youtube.com/watch?v={vid}",
+            "channel": entry.get("channel") or entry.get("uploader"),
+            "duration": _fmt_duration(duration),
+            "duration_seconds": duration,
+            "views": entry.get("view_count"),
+        }
+        _seen[video["url"]] = video | {"id": vid, "thumbnail": _thumbnail(entry)}
+        results.append(video)
         if len(results) >= max_results:
             break
     return results
+
+
+def _thumbnail(entry: dict) -> str | None:
+    """A 16:9 thumbnail around 720px wide, or YouTube's standard medium one."""
+    thumbs = [t for t in entry.get("thumbnails") or [] if t.get("url")]
+    sized = [t for t in thumbs if (t.get("width") or 0) <= 720]
+    if sized:
+        return max(sized, key=lambda t: t.get("width") or 0)["url"]
+    vid = entry.get("id")
+    return f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg" if vid else None
+
+
+def video_id(url: str) -> str | None:
+    m = re.search(r"(?:v=|youtu\.be/|/shorts/|/embed/|/live/)([A-Za-z0-9_-]{11})", url)
+    return m.group(1) if m else None
+
+
+def video_info(url: str) -> dict:
+    """What we know about a video: from an earlier search, or just what the link gives."""
+    if url in _seen:
+        return dict(_seen[url])
+    vid = video_id(url)
+    return {
+        "title": url,
+        "url": url,
+        "channel": None,
+        "duration": "unknown",
+        "views": None,
+        "id": vid,
+        "thumbnail": f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg" if vid else None,
+    }
 
 
 def safe_folder_name(name: str | None) -> str | None:
@@ -126,12 +172,15 @@ def safe_folder_name(name: str | None) -> str | None:
     return cleaned or None
 
 
-def target_folder(folder_name: str | None = None) -> Path:
-    folder = footage_dir()
+def folder_path(folder_name: str | None = None) -> Path:
+    """Where downloads for folder_name go, without creating it yet."""
     name = safe_folder_name(folder_name)
-    if name:
-        folder = folder / name
-        folder.mkdir(parents=True, exist_ok=True)
+    return footage_dir() / name if name else footage_dir()
+
+
+def target_folder(folder_name: str | None = None) -> Path:
+    folder = folder_path(folder_name)
+    folder.mkdir(parents=True, exist_ok=True)
     return folder
 
 

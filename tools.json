@@ -1,5 +1,5 @@
 {
-  "about": "The tools in this repo, as listed on https://afedits.com/toolrepos. Each tool's path holds its README and its installers.",
+  "about": "The tools in this repo, as listed on https://afedits.com/toolrepos (each one has a page at https://afedits.com/toolrepos/<id>). Each tool's path holds its README and its installers; guide is an HTML setup guide shown on the tool's page (its element with class \"guide\" and its <style class=\"guide-style\">; scripts and forms are stripped), guide_picture the same guide as an image.",
   "tools": [
     {
       "id": "footage-finder",
@@ -16,6 +16,8 @@
         "ChatGPT",
         "claude.ai"
       ],
+      "guide": "guide/how-to-set-up.html",
+      "guide_picture": "guide/how-to-set-up.png",
       "install": {
         "windows": "install.ps1",
         "mac": "install.sh"

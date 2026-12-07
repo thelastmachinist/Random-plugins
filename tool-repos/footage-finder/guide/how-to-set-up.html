@@ -2,157 +2,192 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Footage Finder: setup guide</title>
-<!-- The source of how-to-set-up.png. To change the guide, edit this and render it again (1200px wide, full page). -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footage Finder: how to set it up</title>
+<!--
+  The setup guide. afedits.com/toolrepos/footage-finder shows the element with class "guide" and the style marked
+  "guide-style" (tools.json names this file as the tool's guide); it adds the class "web", which shows the .web-only
+  parts and hides the .picture-only ones, and makes the Copy buttons work. Scripts, forms and the like are stripped there.
+  how-to-set-up.png is a picture of this file opened by itself, 1200px wide, full page.
+-->
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #f3f0f9; color: #1c1830; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
-  .page { width: 1200px; margin: 0 auto; padding: 56px 56px 44px; }
-  .mono { font-family: "JetBrains Mono", Consolas, "Courier New", monospace; }
+  body { margin: 0; background: #0b0b0d; }
+  .solo { max-width: 1200px; margin: 0 auto; padding: 56px 56px 44px; }
+</style>
+<style class="guide-style">
+  .guide { --card: #141418; --line: #26262d; --text: #ececf0; --soft: #c9c9d1; --muted: #9a9aa2; --accent: #7c1fe0;
+           --accent2: #b07cf0; --ring: #f0a51c; color: var(--text); font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .guide * { box-sizing: border-box; }
+  .guide:not(.web) .web-only, .guide.web .picture-only { display: none !important; }
+  .guide .mono { font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; }
+  .guide a { color: #c9a4f7; }
 
-  /* header */
-  .brand { font-weight: 800; letter-spacing: .1em; font-size: 15px; }
-  .brand span { color: #7c1fe0; }
-  h1 { font-size: 60px; line-height: 1.02; margin: 14px 0 16px; font-weight: 800; letter-spacing: -.025em; }
-  .lede { font-size: 25px; line-height: 1.4; color: #48435d; margin: 0; max-width: 980px; }
-  .flow { display: flex; align-items: stretch; gap: 14px; margin: 30px 0 0; }
-  .flow .stage { flex: 1; background: #fff; border: 1px solid #e3dcf0; border-radius: 18px; padding: 18px 20px; }
-  .flow .stage b { display: block; font-size: 21px; margin-bottom: 4px; }
-  .flow .stage span { font-size: 17px; color: #5d5873; }
-  .flow .arrow { font-size: 30px; color: #7c1fe0; font-weight: 800; align-self: center; }
-  .need { display: flex; gap: 12px; margin-top: 18px; align-items: center; flex-wrap: wrap; }
-  .need .label { font-weight: 800; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; color: #5d5873; margin-right: 4px; }
-  .chip { background: #1c1830; color: #fff; border-radius: 999px; padding: 9px 18px; font-size: 18px; font-weight: 600; }
-  .chip small { font-weight: 400; color: #c9c4dc; font-size: 16px; }
+  .guide .brand { font-weight: 800; letter-spacing: .1em; font-size: 15px; }
+  .guide .brand span { color: var(--accent2); }
+  .guide h1 { font-size: 58px; line-height: 1.04; margin: 14px 0 16px; font-weight: 800; letter-spacing: -.025em; }
+  .guide .g-title { font-size: 30px; margin: 0 0 10px; letter-spacing: -.01em; }
+  .guide .lede { font-size: 23px; line-height: 1.45; color: var(--soft); margin: 0; max-width: 980px; }
+  .guide.web .lede { font-size: 19px; }
+  .guide .flow { display: flex; align-items: stretch; gap: 14px; margin: 26px 0 0; }
+  .guide .flow .stage { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .guide .flow .stage b { display: block; font-size: 20px; margin-bottom: 4px; }
+  .guide .flow .stage span { font-size: 16px; color: var(--muted); }
+  .guide .flow .arrow { font-size: 28px; color: var(--accent2); font-weight: 800; align-self: center; }
+  .guide .need { display: flex; gap: 10px; margin-top: 18px; align-items: center; flex-wrap: wrap; }
+  .guide .need .label { font-weight: 800; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  .guide .chip { background: #241b38; border: 1px solid #3b2d5c; color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 17px; font-weight: 600; }
+  .guide .chip small { font-weight: 400; color: #bdb3d6; font-size: 15px; }
 
-  /* parts and steps */
-  .part { margin-top: 46px; }
-  .part-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
-  .tag { background: #7c1fe0; color: #fff; font-weight: 800; border-radius: 999px; padding: 7px 16px; font-size: 16px; letter-spacing: .08em; }
-  h2 { font-size: 36px; margin: 0; letter-spacing: -.01em; }
-  .when { font-size: 19px; color: #6b6680; margin-left: auto; }
-  .step { display: grid; grid-template-columns: 68px 1fr 450px; gap: 28px; align-items: center; background: #fff;
-          border: 1px solid #e3dcf0; border-radius: 22px; padding: 28px 30px; margin-bottom: 16px; align-items: start; }
-  .step > :last-child { align-self: center; }
-  .num { width: 64px; height: 64px; border-radius: 50%; background: #7c1fe0; color: #fff; font-size: 31px; font-weight: 800;
-         display: grid; place-items: center; align-self: start; }
-  h3 { font-size: 29px; margin: 0 0 10px; letter-spacing: -.01em; }
-  .step p { font-size: 20px; line-height: 1.5; margin: 0; color: #3b3650; }
-  .step p + p { margin-top: 10px; }
-  .code { font-family: "JetBrains Mono", Consolas, monospace; font-size: 17.5px; background: #f2ecfd; border: 2px dashed #a97ef0;
-          border-radius: 12px; padding: 13px 15px; margin-top: 14px; color: #2a1260; font-weight: 600; }
-  .nw { white-space: nowrap; }
-  .small { font-size: 16.5px !important; color: #6b6680 !important; }
-  .small .mono { font-size: 14.5px; color: #3b3650; }
-  .tip { margin-top: 14px; background: #fff7e3; border-left: 5px solid #f0a51c; border-radius: 8px; padding: 10px 14px;
-         font-size: 17.5px; line-height: 1.45; color: #5a4310; }
-  b.k { background: #ece6f7; border: 1px solid #cfc4e6; border-bottom-width: 3px; border-radius: 7px; padding: 1px 8px; font-size: .9em; }
+  .guide .part { margin-top: 44px; }
+  .guide .part-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+  .guide .tag { background: var(--accent); color: #fff; font-weight: 800; border-radius: 999px; padding: 6px 15px; font-size: 15px; letter-spacing: .08em; }
+  .guide h2 { font-size: 34px; margin: 0; letter-spacing: -.01em; }
+  .guide .when { font-size: 18px; color: var(--muted); margin-left: auto; }
+  .guide .step { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 440px); gap: 26px; align-items: start;
+                 background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 26px 28px; margin-bottom: 14px; }
+  .guide .step > .pic { align-self: center; }
+  .guide .num { width: 60px; height: 60px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 29px; font-weight: 800;
+                display: grid; place-items: center; }
+  .guide h3 { font-size: 27px; margin: 0 0 10px; letter-spacing: -.01em; }
+  .guide .step p { font-size: 19px; line-height: 1.5; margin: 0; color: var(--soft); }
+  .guide .step p + p { margin-top: 10px; }
+  .guide .step b { color: var(--text); }
+  .guide .small { font-size: 16px !important; color: var(--muted) !important; }
+  .guide .tip { margin-top: 14px; background: #2a2210; border-left: 5px solid var(--ring); border-radius: 8px; padding: 10px 14px;
+                font-size: 17px; line-height: 1.45; color: #f3dfae; }
+  .guide .tip b { color: #fff3d6; }
+  .guide b.k { background: #23232a; border: 1px solid #3a3a44; border-bottom-width: 3px; border-radius: 7px; padding: 1px 8px; font-size: .88em; color: #fff; }
+
+  /* a line to copy: a real Copy button on the web page */
+  .guide .os { font-size: 14px; font-weight: 700; color: var(--muted); margin: 0 0 6px; letter-spacing: .04em; text-transform: uppercase; }
+  .guide .os + .cmd, .guide .cmd + .os { margin-top: 0; }
+  .guide .cmd + .os { margin-top: 14px; }
+  .guide .cmd { display: flex; gap: 8px; align-items: stretch; }
+  .guide .cmd code { flex: 1; min-width: 0; background: #0b0b0d; border: 2px dashed #6b48a8; border-radius: 10px; padding: 11px 13px;
+                     font: 600 15.5px/1.5 "JetBrains Mono", Consolas, ui-monospace, monospace; color: #e6dafb; overflow-wrap: anywhere; }
+  .guide .cmd button { font: 700 15px Inter, "Segoe UI", system-ui, sans-serif; background: var(--accent); color: #fff; border: 0; border-radius: 10px;
+                       padding: 0 16px; cursor: pointer; white-space: nowrap; box-shadow: 0 0 0 3px var(--ring); }
+  .guide .cmd button:hover { background: #8d33f0; }
 
   /* the little pictures */
-  .term { background: #0e1124; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 24px rgba(20, 16, 50, .18); }
-  .term .bar { background: #20254a; padding: 8px 12px; font-size: 13px; color: #b8bcdc; }
-  .term pre { margin: 0; padding: 14px 16px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 13.5px; line-height: 1.55;
-              color: #d7dbf3; white-space: pre-wrap; }
-  .term .y { color: #ffe27a; } .term .c { color: #6fd3ff; } .term .g { color: #7ee2a0; } .term .d { color: #8b90b5; }
-  .term .enter { background: #7c1fe0; color: #fff; border-radius: 5px; padding: 0 6px; font-weight: 700; }
-  .browser { background: #fff; border: 1px solid #d8d1e8; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 24px rgba(20, 16, 50, .14); }
-  .browser .bar { background: #eeebf5; padding: 9px 12px; display: flex; gap: 6px; align-items: center; }
-  .browser .dot { width: 10px; height: 10px; border-radius: 50%; background: #cfc8de; }
-  .browser .url { margin-left: 8px; flex: 1; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: #5d5873; }
-  .afe { background: #0b0b0d; padding: 18px; }
-  .afe .card { background: #151518; border: 1px solid #2a2a2e; border-radius: 8px; padding: 16px; color: #ececf0; font-size: 14px; }
-  .afe .b { font-weight: 800; letter-spacing: .04em; font-size: 13px; } .afe .b span { color: #b07cf0; }
-  .afe h4 { margin: 8px 0 6px; font-size: 17px; }
-  .afe p { margin: 0 0 12px; color: #c9c9d1; font-size: 13px; line-height: 1.45; }
-  .afe .btns { display: flex; gap: 8px; }
-  .afe .btn { flex: 1; text-align: center; padding: 9px; border-radius: 4px; border: 1px solid #2a2a2e; background: #1d1d20; font-weight: 600; font-size: 13.5px; }
-  .afe .btn.p { background: #7c1fe0; border-color: #7c1fe0; box-shadow: 0 0 0 3px #f0a51c; }
-  .search { background: #fff; border-radius: 12px; border: 1px solid #d8d1e8; padding: 14px; box-shadow: 0 10px 24px rgba(20, 16, 50, .14); }
-  .search .box { border: 2px solid #7c1fe0; border-radius: 8px; padding: 9px 12px; font-size: 16px; }
-  .search .res { margin-top: 10px; display: flex; gap: 12px; align-items: center; background: #f2ecfd; border-radius: 8px; padding: 10px 12px; }
-  .search .icon { width: 34px; height: 34px; border-radius: 6px; background: #1f3a8a; color: #fff; font-family: "JetBrains Mono", monospace;
-                  font-size: 13px; font-weight: 700; display: grid; place-items: center; }
-  .site { background: #0b0b0d; padding: 16px; color: #ececf0; font-size: 13.5px; }
-  .site .name { font-size: 17px; font-weight: 700; margin: 6px 0 10px; }
-  .site .os { font-size: 12.5px; color: #9a9aa2; margin-bottom: 6px; }
-  .site .line { display: flex; gap: 8px; align-items: center; }
-  .site .line code { flex: 1; background: #151518; border: 1px solid #2a2a2e; border-radius: 6px; padding: 8px 10px; font-family: "JetBrains Mono", monospace;
-                     font-size: 11.5px; color: #d7d7e0; white-space: nowrap; overflow: hidden; }
-  .site .copy { background: #7c1fe0; border-radius: 6px; padding: 7px 12px; font-weight: 700; box-shadow: 0 0 0 3px #f0a51c; }
-  .search .res b { display: block; font-size: 15px; } .search .res span { font-size: 13px; color: #6b6680; }
-  .conn { padding: 16px; font-size: 14px; }
-  .conn .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .conn .top b { font-size: 18px; }
-  .pill { background: #16131f; color: #fff; border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 13.5px; box-shadow: 0 0 0 3px #f0a51c; }
-  .menu { margin-left: auto; width: 170px; border: 1px solid #ddd6ea; border-radius: 10px; overflow: hidden; font-size: 13.5px; }
-  .menu div { padding: 8px 12px; color: #6b6680; } .menu .hl { background: #f2ecfd; color: #1c1830; font-weight: 700; box-shadow: inset 4px 0 0 #f0a51c; }
-  .field { margin-top: 12px; font-size: 12.5px; color: #6b6680; }
-  .field div { margin-top: 4px; border: 2px solid #7c1fe0; border-radius: 8px; padding: 8px 10px; font-family: "JetBrains Mono", monospace; font-size: 12px; color: #1c1830; }
-  .chat { padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; line-height: 1.4; }
-  .bubble { max-width: 82%; padding: 10px 13px; border-radius: 16px; }
-  .me { align-self: flex-end; background: #7c1fe0; color: #fff; border-bottom-right-radius: 4px; }
-  .ai { align-self: flex-start; background: #f0edf6; color: #1c1830; border-bottom-left-radius: 4px; }
-  .ai u { color: #6a17c4; }
-  .pv { padding: 14px; }
-  .pv .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .thumb { position: relative; height: 74px; border-radius: 8px; }
-  .t1 { background: linear-gradient(135deg, #24305e, #5a6fb5); } .t2 { background: linear-gradient(135deg, #3a1f55, #9b5fc0); }
-  .t3 { background: linear-gradient(135deg, #1e4a4f, #4fa3a0); } .t4 { background: linear-gradient(135deg, #4a3a22, #b08850); opacity: .45; }
-  .thumb .tick { position: absolute; top: 7px; left: 7px; width: 22px; height: 22px; border-radius: 6px; background: #7c1fe0; color: #fff;
-                 font-size: 15px; font-weight: 800; display: grid; place-items: center; }
-  .thumb .tick.off { background: #fff; border: 2px solid #8b8798; color: transparent; }
-  .thumb .play { position: absolute; right: 8px; bottom: 7px; color: #fff; font-size: 13px; font-weight: 700; }
-  .pv .foot { margin-top: 12px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #5d5873; }
-  .pv .sel { margin-left: auto; border: 1px solid #d8d1e8; border-radius: 8px; padding: 6px 10px; color: #1c1830; }
-  .pv .go { background: #7c1fe0; color: #fff; border-radius: 8px; padding: 8px 14px; font-weight: 700; box-shadow: 0 0 0 3px #f0a51c; }
-  .drop { display: grid; grid-template-columns: 1fr 34px 1fr; align-items: center; gap: 6px; }
-  .folder { background: #fff; border: 1px solid #d8d1e8; border-radius: 12px; padding: 12px; box-shadow: 0 10px 24px rgba(20, 16, 50, .14); }
-  .folder .tab { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
-  .folder .tab::before { content: ""; display: inline-block; width: 18px; height: 13px; background: #f4c24d; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
-  .file { font-size: 12.5px; padding: 5px 7px; border-radius: 6px; background: #f6f4fa; margin-top: 5px; font-family: "JetBrains Mono", monospace; }
-  .to { font-size: 28px; color: #7c1fe0; font-weight: 800; text-align: center; }
-  .pool { background: #1d1e22; border-radius: 12px; padding: 12px; color: #d9d9e0; box-shadow: 0 10px 24px rgba(20, 16, 50, .2); }
-  .pool .tab { font-size: 13px; font-weight: 700; color: #a9a9b5; margin-bottom: 8px; }
-  .pool .clips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .pool .clips div { height: 38px; border-radius: 5px; }
+  .guide .term { background: #0e1124; border: 1px solid #2a3060; border-radius: 12px; overflow: hidden; }
+  .guide .term .bar { background: #20254a; padding: 8px 12px; font-size: 13px; color: #b8bcdc; }
+  .guide .term pre { margin: 0; padding: 14px 16px; font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; font-size: 13px; line-height: 1.55;
+                     color: #d7dbf3; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .guide .term .y { color: #ffe27a; } .guide .term .c { color: #6fd3ff; } .guide .term .d { color: #8b90b5; }
+  .guide .term .enter { background: var(--accent); color: #fff; border-radius: 5px; padding: 0 6px; font-weight: 700; }
+  .guide .browser { background: #fff; border: 1px solid #3a3a44; border-radius: 12px; overflow: hidden; color: #1c1830; }
+  .guide .browser .bar { background: #e9e6f1; padding: 9px 12px; display: flex; gap: 6px; align-items: center; }
+  .guide .browser .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9c2d8; flex: none; }
+  .guide .browser .url { margin-left: 8px; flex: 1; min-width: 0; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px;
+                         color: #5d5873; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .guide .afe { background: #0b0b0d; padding: 18px; }
+  .guide .afe .card { background: #151518; border: 1px solid #2a2a2e; border-radius: 8px; padding: 16px; color: #ececf0; font-size: 14px; }
+  .guide .afe .b { font-weight: 800; letter-spacing: .04em; font-size: 13px; } .guide .afe .b span { color: #b07cf0; }
+  .guide .afe h4 { margin: 8px 0 6px; font-size: 17px; }
+  .guide .afe p { margin: 0 0 12px; color: #c9c9d1; font-size: 13px; line-height: 1.45; }
+  .guide .afe .btns { display: flex; gap: 8px; }
+  .guide .afe .btn { flex: 1; text-align: center; padding: 9px; border-radius: 4px; border: 1px solid #2a2a2e; background: #1d1d20; font-weight: 600; font-size: 13.5px; }
+  .guide .afe .btn.p { background: #7c1fe0; border-color: #7c1fe0; box-shadow: 0 0 0 3px var(--ring); }
+  .guide .search { background: #fff; border-radius: 12px; padding: 14px; color: #1c1830; }
+  .guide .search .box { border: 2px solid var(--accent); border-radius: 8px; padding: 9px 12px; font-size: 16px; }
+  .guide .search .res { margin-top: 10px; display: flex; gap: 12px; align-items: center; background: #f2ecfd; border-radius: 8px; padding: 10px 12px; }
+  .guide .search .icon { width: 34px; height: 34px; border-radius: 6px; background: #1f3a8a; color: #fff; font-family: "JetBrains Mono", Consolas, monospace;
+                         font-size: 13px; font-weight: 700; display: grid; place-items: center; flex: none; }
+  .guide .search .res b { display: block; font-size: 15px; color: #1c1830; } .guide .search .res span { font-size: 13px; color: #6b6680; }
+  .guide .conn { padding: 16px; font-size: 14px; }
+  .guide .conn .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .guide .conn .top b { font-size: 18px; color: #1c1830; }
+  .guide .pill { background: #16131f; color: #fff; border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 13.5px; box-shadow: 0 0 0 3px var(--ring); }
+  .guide .menu { margin-left: auto; width: 170px; border: 1px solid #ddd6ea; border-radius: 10px; overflow: hidden; font-size: 13.5px; }
+  .guide .menu div { padding: 8px 12px; color: #6b6680; } .guide .menu .hl { background: #f2ecfd; color: #1c1830; font-weight: 700; box-shadow: inset 4px 0 0 var(--ring); }
+  .guide .chat { padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; line-height: 1.4; }
+  .guide .bubble { max-width: 84%; padding: 10px 13px; border-radius: 16px; }
+  .guide .me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .guide .ai { align-self: flex-start; background: #f0edf6; color: #1c1830; border-bottom-left-radius: 4px; overflow-wrap: anywhere; }
+  .guide .ai u { color: #6a17c4; }
+  .guide .pv { padding: 14px; }
+  .guide .pv .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .guide .thumb { position: relative; height: 74px; border-radius: 8px; }
+  .guide .t1 { background: linear-gradient(135deg, #24305e, #5a6fb5); } .guide .t2 { background: linear-gradient(135deg, #3a1f55, #9b5fc0); }
+  .guide .t3 { background: linear-gradient(135deg, #1e4a4f, #4fa3a0); } .guide .t4 { background: linear-gradient(135deg, #4a3a22, #b08850); opacity: .45; }
+  .guide .thumb .tick { position: absolute; top: 7px; left: 7px; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: #fff;
+                        font-size: 15px; font-weight: 800; display: grid; place-items: center; }
+  .guide .thumb .tick.off { background: #fff; border: 2px solid #8b8798; color: transparent; }
+  .guide .thumb .play { position: absolute; right: 8px; bottom: 7px; color: #fff; font-size: 13px; font-weight: 700; }
+  .guide .pv .foot { margin-top: 12px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #5d5873; flex-wrap: wrap; }
+  .guide .pv .sel { margin-left: auto; border: 1px solid #d8d1e8; border-radius: 8px; padding: 6px 10px; color: #1c1830; }
+  .guide .pv .go { background: var(--accent); color: #fff; border-radius: 8px; padding: 8px 14px; font-weight: 700; box-shadow: 0 0 0 3px var(--ring); }
+  .guide .drop { display: grid; grid-template-columns: 1fr 34px 1fr; align-items: center; gap: 6px; }
+  .guide .folder { background: #fff; border-radius: 12px; padding: 12px; color: #1c1830; }
+  .guide .folder .ftab { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .guide .folder .ftab::before { content: ""; display: inline-block; width: 18px; height: 13px; background: #f4c24d; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+  .guide .file { font-size: 12.5px; padding: 5px 7px; border-radius: 6px; background: #f2f0f7; margin-top: 5px; font-family: "JetBrains Mono", Consolas, monospace; overflow-wrap: anywhere; }
+  .guide .to { font-size: 28px; color: var(--accent2); font-weight: 800; text-align: center; }
+  .guide .pool { background: #1d1e22; border: 1px solid #34343c; border-radius: 12px; padding: 12px; color: #d9d9e0; }
+  .guide .pool .ftab { font-size: 13px; font-weight: 700; color: #a9a9b5; margin-bottom: 8px; }
+  .guide .pool .clips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .guide .pool .clips div { height: 38px; border-radius: 5px; }
 
-  /* Muse box */
-  .muse { background: #fff; border: 2px dashed #b9a6dc; border-radius: 22px; padding: 26px 30px; margin-top: 4px; }
-  .muse h3 { font-size: 25px; }
-  .muse ol { margin: 6px 0 0; padding-left: 26px; font-size: 19px; line-height: 1.5; color: #3b3650; }
-  .muse li + li { margin-top: 6px; }
-  .muse .mono { font-size: 15.5px; background: #f2ecfd; padding: 1px 6px; border-radius: 5px; color: #2a1260; }
+  .guide .muse { background: var(--card); border: 2px dashed #4a3a6e; border-radius: 20px; padding: 24px 28px; }
+  .guide .muse h3 { font-size: 24px; }
+  .guide .muse ol { margin: 6px 0 0; padding-left: 26px; font-size: 18px; line-height: 1.55; color: var(--soft); }
+  .guide .muse li + li { margin-top: 8px; }
+  .guide .muse .cmd { margin-top: 8px; }
+  .guide .muse .mono { font-size: 15px; background: #0b0b0d; padding: 1px 6px; border-radius: 5px; color: #e6dafb; overflow-wrap: anywhere; }
 
-  /* good to know */
-  .know { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .know div { background: #1c1830; color: #e9e6f3; border-radius: 18px; padding: 20px 22px; font-size: 18px; line-height: 1.45; }
-  .know b { display: block; font-size: 21px; color: #fff; margin-bottom: 4px; }
-  .end { text-align: center; margin-top: 30px; font-size: 19px; color: #5d5873; }
-  .end b { color: #1c1830; }
+  .guide .know { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .guide .know div { background: #241b38; border: 1px solid #3b2d5c; color: #ddd6ee; border-radius: 18px; padding: 20px 22px; font-size: 17.5px; line-height: 1.45; }
+  .guide .know b { display: block; font-size: 20px; color: #fff; margin-bottom: 4px; }
+  .guide .end { text-align: center; margin-top: 28px; font-size: 18px; color: var(--muted); }
+  .guide .end b { color: var(--text); }
+
+  /* phones and narrow windows */
+  @media (max-width: 860px) {
+    .guide h1 { font-size: 38px; }
+    .guide .g-title { font-size: 25px; }
+    .guide .lede, .guide.web .lede { font-size: 17px; }
+    .guide .flow { flex-direction: column; gap: 8px; }
+    .guide .flow .arrow { transform: rotate(90deg); font-size: 22px; }
+    .guide .part { margin-top: 34px; }
+    .guide h2 { font-size: 26px; }
+    .guide .when { margin-left: 0; width: 100%; font-size: 15px; }
+    .guide .step { grid-template-columns: 44px minmax(0, 1fr); gap: 14px 16px; padding: 20px 18px; }
+    .guide .step > .pic { grid-column: 1 / -1; }
+    .guide .num { width: 42px; height: 42px; font-size: 21px; }
+    .guide h3 { font-size: 22px; margin-top: 6px; }
+    .guide .step p { font-size: 17px; }
+    .guide .cmd code { font-size: 14px; }
+    .guide .muse { padding: 20px 18px; }
+    .guide .muse ol { font-size: 16.5px; padding-left: 20px; }
+    .guide .know { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<div class="page">
+<div class="solo">
+<div class="guide">
 
-  <header>
+  <div class="picture-only">
     <div class="brand">AF <span>EDITS</span> · TOOL REPOS</div>
     <h1>Footage Finder: how to set it up</h1>
-    <p class="lede">Ask your AI for footage, tick the clips you like, and they download straight to your PC, ready to drag
-      into DaVinci Resolve. You set it up once (about 10 minutes). No coding: you copy one line and click a few buttons.</p>
-    <div class="flow">
-      <div class="stage"><b>1. Ask Grok</b><span>"Find me clips of rain at night"</span></div>
-      <div class="arrow">→</div>
-      <div class="stage"><b>2. Pick your clips</b><span>on a preview page, even on your phone</span></div>
-      <div class="arrow">→</div>
-      <div class="stage"><b>3. Edit</b><span>they're on your PC as mp4 files</span></div>
-    </div>
-    <div class="need">
-      <span class="label">You need</span>
-      <span class="chip">An AF Edits account <small>(from your invite link)</small></span>
-      <span class="chip">Your PC <small>(Windows or Mac)</small></span>
-      <span class="chip">Grok or Meta Muse</span>
-    </div>
-  </header>
+  </div>
+  <h2 class="g-title web-only">How to set it up</h2>
+  <p class="lede">Ask your AI for footage, tick the clips you like, and they download straight to your PC, ready to drag into
+    DaVinci Resolve. You set it up once (about 10 minutes). No coding: you copy one line and click a few buttons.</p>
+  <div class="flow">
+    <div class="stage"><b>1. Ask Grok</b><span>"Find me clips of rain at night"</span></div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>2. Pick your clips</b><span>on a preview page, even on your phone</span></div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>3. Edit</b><span>they're on your PC as mp4 files</span></div>
+  </div>
+  <div class="need">
+    <span class="label">You need</span>
+    <span class="chip">An AF Edits account <small>(from your invite link)</small></span>
+    <span class="chip">Your PC <small>(Windows or Mac)</small></span>
+    <span class="chip">Grok or Meta Muse</span>
+  </div>
 
   <!-- PART 1 -->
   <section class="part">
@@ -162,18 +197,15 @@
       <div class="num">1</div>
       <div>
         <h3>Copy the install line</h3>
-        <p>On your PC, go to <b>afedits.com/toolrepos</b>. Under <b>Footage Finder</b>, click <b>Copy</b> next to the
-          <b>Windows</b> line.</p>
-        <p class="small">On a Mac, click Copy next to the Mac line instead.</p>
+        <p class="web-only">Do this on the PC you edit on. Click <b>Copy</b> next to the <b>Windows</b> line (or the Mac one, on a Mac).</p>
+        <p class="picture-only">On your PC, go to <b>afedits.com/toolrepos/footage-finder</b> and click <b>Copy</b> next to the
+          <b>Windows</b> line (or the Mac one, on a Mac).</p>
       </div>
-      <div class="browser">
-        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">afedits.com/toolrepos</span></div>
-        <div class="site">
-          <div class="b" style="font-weight:800;letter-spacing:.04em;font-size:13px">AF <span style="color:#b07cf0">EDITS</span></div>
-          <div class="name">Footage Finder</div>
-          <div class="os">Windows</div>
-          <div class="line"><code>irm https://afedits.com/toolrepos/footage-finder/install.ps1 | iex</code><span class="copy">Copy</span></div>
-        </div>
+      <div class="pic">
+        <p class="os">Windows</p>
+        <div class="cmd"><code>irm https://afedits.com/toolrepos/<wbr>footage-finder/install.ps1 | iex</code><button type="button" data-copy="irm https://afedits.com/toolrepos/footage-finder/install.ps1 | iex">Copy</button></div>
+        <p class="os">Mac</p>
+        <div class="cmd"><code>curl -fsSL https://afedits.com/toolrepos/<wbr>footage-finder/install.sh | bash</code><button type="button" data-copy="curl -fsSL https://afedits.com/toolrepos/footage-finder/install.sh | bash">Copy</button></div>
       </div>
     </div>
 
@@ -181,13 +213,12 @@
       <div class="num">2</div>
       <div>
         <h3>Open PowerShell and paste it</h3>
-        <p>Click the <b>Start</b> button, type <b>PowerShell</b> and press <b class="k">Enter</b>. In the window that opens, paste
-          the line (<b class="k">Ctrl</b> + <b class="k">V</b>, or right-click) and press <b class="k">Enter</b>.</p>
-        <p class="small">On a Mac: press <b class="k">⌘ Space</b>, type <b>Terminal</b>, press <b class="k">Enter</b>, then paste
-          with <b class="k">⌘ V</b> and press <b class="k">Enter</b>.</p>
-        <p class="small">The line, in case you need to type it:<br><span class="mono nw">irm https://afedits.com/toolrepos/</span><wbr><span class="mono nw">footage-finder/install.ps1 | iex</span></p>
+        <p>Click the <b>Start</b> button, type <b>PowerShell</b> and press <b class="k">Enter</b>. In the window that opens, paste the
+          line (<b class="k">Ctrl</b> + <b class="k">V</b>, or right-click) and press <b class="k">Enter</b>.</p>
+        <p class="small">On a Mac: press <b class="k">⌘ Space</b>, type <b>Terminal</b>, press <b class="k">Enter</b>, then paste with
+          <b class="k">⌘ V</b> and press <b class="k">Enter</b>.</p>
       </div>
-      <div class="term">
+      <div class="pic term">
         <div class="bar">Windows PowerShell</div>
 <pre><span class="d">PS C:\Users\you&gt;</span> irm https://afedits.com/toolrepos/footage-finder/install.ps1 | iex
 
@@ -208,7 +239,7 @@
         <div class="tip">Lots of text scrolls past. That's normal. If it says <b>"No Claude Desktop or Codex was found"</b>, that's
           fine too: you don't need them.</div>
       </div>
-      <div class="term">
+      <div class="pic term">
         <div class="bar">Windows PowerShell</div>
 <pre><span class="y">Where's your stock footage folder?</span>
   Press Enter for C:\Users\you\Videos\Stock Footage
@@ -227,11 +258,10 @@
       <div>
         <h3>Link your PC to your account</h3>
         <p>A page opens in your web browser. <b>Sign in to AF Edits</b>, then click <b>Link this Windows PC</b>.</p>
-        <p>The page then shows your <b>Connector address</b>: leave it open for step 6. The PowerShell window says
-          <b>linked.</b> and finishes; you can close it.</p>
+        <p>The PowerShell window then says <b>linked.</b> and finishes. You can close it.</p>
         <div class="tip">While it says "Waiting for you to link it...", don't press Enter: just go to the browser page.</div>
       </div>
-      <div class="browser">
+      <div class="pic browser">
         <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">afedits.com/toolrepos/footage-finder/link/…</span></div>
         <div class="afe"><div class="card">
           <div class="b">AF <span>EDITS</span></div>
@@ -251,9 +281,10 @@
       <div class="num">5</div>
       <div>
         <h3>Open Grok's connectors</h3>
-        <p>Go to <b>grok.com/connectors</b>, click <b>New Connector</b>, then pick <b>Custom</b>.</p>
+        <p>Go to <a class="web-only" href="https://grok.com/connectors" target="_blank" rel="noopener">grok.com/connectors</a><b class="picture-only">grok.com/connectors</b>,
+          click <b>New Connector</b>, then pick <b>Custom</b>.</p>
       </div>
-      <div class="browser">
+      <div class="pic browser">
         <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">grok.com/connectors</span></div>
         <div class="conn">
           <div class="top"><b>Connectors</b><span class="pill">New Connector</span></div>
@@ -265,14 +296,14 @@
     <div class="step">
       <div class="num">6</div>
       <div>
-        <h3>Add it, then click Allow</h3>
-        <p>On the AF Edits page from step 4, copy the <b>Connector address</b> (click in the box, press <b class="k">Ctrl</b> + <b class="k">A</b>,
-          then <b class="k">Ctrl</b> + <b class="k">C</b>) and paste it into Grok. It's this:</p>
-        <div class="code"><span class="nw">https://afedits.com/toolrepos/</span><wbr><span class="nw">footage-finder/mcp</span></div>
+        <h3>Add Footage Finder, then click Allow</h3>
+        <p class="web-only">Click <b>Copy</b> next to this address and paste it into Grok:</p>
+        <p class="picture-only">Paste this address into Grok (afedits.com/toolrepos/footage-finder has it with a Copy button):</p>
+        <div class="cmd" style="margin-top:12px"><code>https://afedits.com/toolrepos/<wbr>footage-finder/mcp</code><button type="button" data-copy="https://afedits.com/toolrepos/footage-finder/mcp">Copy</button></div>
         <p style="margin-top:14px">Grok sends you to AF Edits. Sign in if it asks (the <b>same account</b> as step 4), then click
           <b>Allow</b>. That's it.</p>
       </div>
-      <div class="browser">
+      <div class="pic browser">
         <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">afedits.com/oauth/authorize</span></div>
         <div class="afe"><div class="card">
           <div class="b">AF <span>EDITS</span></div>
@@ -286,8 +317,10 @@
     <div class="muse">
       <h3>Using Meta Muse instead of Grok?</h3>
       <ol>
-        <li>On the AF Edits page from step 4 (or <span class="mono">afedits.com/toolrepos/footage-finder/account</span>), click <b>Make a key for Muse</b> and copy the key it shows.</li>
-        <li>In Muse, type: <i>"Add a custom connector: the MCP server at</i> <span class="mono nw">https://afedits.com/toolrepos/</span><wbr><span class="mono nw">footage-finder/mcp</span><i>, over HTTP, with a bearer token."</i></li>
+        <li>Go to <a href="https://afedits.com/toolrepos/footage-finder/account" target="_blank" rel="noopener">afedits.com/toolrepos/footage-finder/account</a>,
+          sign in, click <b>Make a key for Muse</b> and copy the key it shows.</li>
+        <li>In Muse, type this<span class="picture-only"> (afedits.com/toolrepos/footage-finder has a Copy button for it)</span>:
+          <div class="cmd"><code>Add a custom connector: the MCP server at https://afedits.com/toolrepos/<wbr>footage-finder/mcp, over HTTP, with a bearer token.</code><button type="button" data-copy="Add a custom connector: the MCP server at https://afedits.com/toolrepos/footage-finder/mcp, over HTTP, with a bearer token.">Copy</button></div></li>
         <li>When Muse asks for the token, paste the key into the box it shows you. <b>Never paste the key into the chat itself.</b></li>
         <li>If Muse asks which tools it may use, allow all of Footage Finder's.</li>
       </ol>
@@ -302,10 +335,9 @@
       <div class="num">7</div>
       <div>
         <h3>Ask for footage</h3>
-        <p>In Grok, just say what you're looking for, like you'd tell a friend. You can add things like
-          "under 2 minutes" or "in 4K".</p>
+        <p>In Grok, just say what you're looking for, like you'd tell a friend. You can add things like "under 2 minutes" or "in 4K".</p>
       </div>
-      <div class="browser">
+      <div class="pic browser">
         <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">grok.com</span></div>
         <div class="chat">
           <div class="bubble me">Find me clips of rain on a city street at night</div>
@@ -318,10 +350,10 @@
       <div class="num">8</div>
       <div>
         <h3>Pick your clips</h3>
-        <p>Open the link Grok gives you (it works on your phone too, and opens by itself on your PC). Play any clip, untick the
-          ones you don't want, choose the quality and click <b>Download</b>.</p>
+        <p>Open the link Grok gives you (it works on your phone too, and opens by itself on your PC). Play any clip, untick the ones
+          you don't want, choose the quality and click <b>Download</b>.</p>
       </div>
-      <div class="browser">
+      <div class="pic browser">
         <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">afedits.com/toolrepos/footage-finder/p/…</span></div>
         <div class="pv">
           <div class="grid">
@@ -342,11 +374,11 @@
         <p>They save as mp4 files in your <b>Stock Footage</b> folder (in <b>Videos</b>). The preview page shows when they're done.
           Drag them into DaVinci Resolve's <b>Media Pool</b> and edit.</p>
       </div>
-      <div class="drop">
-        <div class="folder"><div class="tab">Stock Footage</div>
+      <div class="pic drop">
+        <div class="folder"><div class="ftab">Stock Footage</div>
           <div class="file">rain street 1.mp4</div><div class="file">rain street 2.mp4</div><div class="file">neon puddles.mp4</div></div>
         <div class="to">→</div>
-        <div class="pool"><div class="tab">Media Pool</div>
+        <div class="pool"><div class="ftab">Media Pool</div>
           <div class="clips"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div></div>
       </div>
     </div>
@@ -356,18 +388,19 @@
   <section class="part">
     <div class="part-head"><span class="tag">GOOD TO KNOW</span></div>
     <div class="know">
-      <div><b>Keep your PC on</b>It has to be on and awake (not asleep) for Grok to reach it. Footage Finder starts by itself
-        when you sign in to Windows: nothing to open.</div>
+      <div><b>Keep your PC on</b>It has to be on and awake (not asleep) for Grok to reach it. Footage Finder starts by itself when
+        you sign in to Windows: nothing to open.</div>
       <div><b>Something not working?</b>Do steps 1 and 2 again. Running the install line again fixes and updates everything,
         including when downloads suddenly stop working.</div>
-      <div><b>Only your account can use it</b>Only AI apps signed in to your AF Edits account can reach your PC, and all they
-        can do is search YouTube and download videos into Stock Footage. Keep your preview links to yourself.</div>
-      <div><b>No "New Connector" in Grok?</b>Custom connectors may need a paid Grok plan. Meta Muse (the box in Part 2) is the
-        other way in.</div>
+      <div><b>Only your account can use it</b>Only AI apps signed in to your AF Edits account can reach your PC, and all they can do
+        is search YouTube and download videos into Stock Footage. Keep your preview links to yourself.</div>
+      <div><b>No "New Connector" in Grok?</b>Custom connectors may need a paid Grok plan. Meta Muse (the box in Part 2) is the other
+        way in.</div>
     </div>
     <p class="end">Stuck on a step? <b>Take a screenshot</b> and send it to whoever sent you this guide.</p>
   </section>
 
+</div>
 </div>
 </body>
 </html>

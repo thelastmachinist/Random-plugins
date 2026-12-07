@@ -59,26 +59,36 @@ you ask Grok or Muse for footage, the request goes to afedits.com, your computer
 and the download, and the answer goes back. The videos still download straight from YouTube to
 your computer; afedits.com only passes the messages along.
 
-Say yes when the installer asks about cloud AI apps. At the end it prints an address like
-`https://afedits.com/toolrepos/footage-finder/mcp/ffk_...`. Then:
+It uses your AF Edits account: AI apps can only reach your computer by signing in to the same
+account it's linked to. (AF Edits is invite only: ask whoever sent you Footage Finder for an
+invite if you don't have an account.)
 
-- **Grok:** go to grok.com/connectors, choose New connector, then Custom, and paste the address.
-- **Meta Muse:** add a custom connector. If it asks for the address and a key separately, the
-  installer printed both (the address without the key on the end, and the key). Then switch on
-  all of Footage Finder's tools in the connector's settings: Muse only uses the ones that are on.
-- **ChatGPT, claude.ai and others:** add a custom connector with the address.
+Say yes when the installer asks about cloud AI apps. It opens a page in your browser: sign in to
+AF Edits and press Link to link this computer to your account. Then add Footage Finder to your AI
+app as a custom connector with this address, and sign in with your AF Edits account when it asks:
+
+```
+https://afedits.com/toolrepos/footage-finder/mcp
+```
+
+- **Grok:** go to grok.com/connectors, choose New connector, then Custom, paste the address,
+  then sign in.
+- **ChatGPT, claude.ai and others:** add a custom connector with the address and sign in.
+- **Meta Muse:** it takes a key instead of signing in. Make one on your Footage Finder page,
+  [afedits.com/toolrepos/footage-finder/account](https://afedits.com/toolrepos/footage-finder/account),
+  and give Muse the address and the key. Then switch on all of Footage Finder's tools in the
+  connector's settings: Muse only uses the ones that are on.
 
 The preview link the AI gives you opens on your phone or any computer. Press Download there and
 the clips download to your computer. Your computer has to be on and awake for any of this.
 The background program starts by itself when you sign in.
 
-Keep the address private: anyone who has it can make your computer download YouTube videos
-into your stock footage folder (nothing else). To see it again, or to get a new one if it got
-out, run the install line again, or:
+Your Footage Finder page lists your linked computers (unlink one there) and makes Muse keys.
+Disconnect AI apps and keys in AF Edits Settings, Connected AI apps. To link this computer again
+(or see these steps), run the install line again, or:
 
 ```
 uv run --directory "PATH/TO/footage-finder" footage-finder-relay --link
-uv run --directory "PATH/TO/footage-finder" footage-finder-relay --new-link
 ```
 
 `--unlink` disconnects your computer and stops the background program starting at sign-in. Its

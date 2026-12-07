@@ -3,8 +3,9 @@
 Adds a "footage-finder" entry to Claude Desktop's and Codex's settings, whichever are installed. Existing settings are
 backed up first and every other entry is left as it was. A settings file that can't be read is not touched.
 
-For cloud AI apps (Grok, Meta Muse...), it links this PC to afedits.com and sets the link (relay.py) to start at
-sign-in, then prints the address to give those apps.
+For cloud AI apps (Grok, Meta Muse...), it registers this PC with afedits.com, sets the link (relay.py) to start at
+sign-in, and opens a page where the user signs in to AF Edits to link the PC to their account; AI apps then connect by
+signing in to that account.
 """
 
 from __future__ import annotations
@@ -154,6 +155,31 @@ def _ask_yes(question: str, default: bool = True) -> bool:
         print("  Type y or n.")
 
 
+def _enter_pressed(seconds: float) -> bool:
+    """Wait up to seconds; True if the user pressed Enter meanwhile."""
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            end = time.monotonic() + seconds
+            while time.monotonic() < end:
+                while msvcrt.kbhit():
+                    if msvcrt.getwch() in "\r\n":
+                        return True
+                time.sleep(0.1)
+            return False
+        import select
+
+        if select.select([sys.stdin], [], [], seconds)[0]:
+            if sys.stdin.readline():
+                return True
+            time.sleep(seconds)  # (no keyboard here: stdin is closed)
+        return False
+    except (OSError, ValueError):
+        time.sleep(seconds)
+        return False
+
+
 def _ask_resolution(default: int) -> int:
     while True:
         answer = _ask("Default download resolution: 720, 1080, 1440 or 2160 (4K)? You can change it per download.",
@@ -239,6 +265,22 @@ def main() -> None:
                 start = " ".join(f'"{a}"' if " " in a else a for a in autostart.command())
                 cloud_note = (f"Couldn't set it to start by itself ({str(e).splitlines()[0][:200]}).\n"
                               f"Start it yourself with: {start}")
+        if linked and not linked.get("linked") and not args.yes:
+            # the PC belongs to an AF Edits account: the user signs in on the link page and confirms
+            print("\nNow link this PC to your AF Edits account. Sign in on the page that "
+                  + ("just opened in your browser:" if relay.open_link(linked) else "this link opens:"))
+            print(f"  {linked['link_url']}")
+            print("Waiting for you to link it... (press Enter to skip; link it later with: footage-finder-relay --link)",
+                  end=" ", flush=True)
+            try:
+                account = relay.wait_linked(linked, pause=_enter_pressed)
+            except KeyboardInterrupt:
+                account = None
+            if account:
+                linked.update(linked=True, account=account)
+                print("linked.")
+            else:
+                print("not yet.")
 
     print(f"\nClips will be saved in: {folder}  (up to {res}p unless you pick otherwise)")
     command = f'"{args.uv}" run --directory "{project}" footage-finder-mcp'

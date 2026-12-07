@@ -5,12 +5,15 @@ afedits.com for work. Each thing the AI asks for (search YouTube, make a preview
 going) is done here on this PC, and the answer goes back. Videos download from YouTube straight to this PC; afedits.com
 only passes the messages along.
 
+The PC belongs to an AF Edits account: setup opens a link where the user signs in to AF Edits and confirms, and AI apps
+reach it only by signing in to that same account (or, for Meta Muse, with a key made on the account's Footage Finder
+page). There's no address or key that works on its own.
+
 It runs in the background, started when the user signs in (autostart.py), as `python -m footage_finder.relay`. Its
-settings, its link to afedits.com and its log are in settings_dir().
+settings, its registration with afedits.com and its log are in settings_dir().
 
     footage-finder-relay              run it here in the foreground (Ctrl+C stops it)
-    footage-finder-relay --link       show the address to give AI apps
-    footage-finder-relay --new-link   make a new address (the old one stops working)
+    footage-finder-relay --link       link this PC to your AF Edits account, or show how to connect AI apps
     footage-finder-relay --unlink     disconnect this PC from afedits.com and stop starting at sign-in
 """
 
@@ -39,6 +42,7 @@ BASE = "/toolrepos/footage-finder"
 VERSION = "1.0"
 POLL_TIMEOUT = 45  # the site holds an ask for up to ~20 s
 MAX_URLS = 30
+_NOT_SAVED = ("link_url", "linked", "account")  # what afedits.com says now, not settings
 
 log = logging.getLogger("footage_finder.relay")
 
@@ -76,9 +80,10 @@ def save_settings(s: dict) -> None:
     path = settings_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8")
+    keep = {k: v for k, v in s.items() if k not in _NOT_SAVED}
+    tmp.write_text(json.dumps(keep, indent=2) + "\n", encoding="utf-8")
     if sys.platform != "win32":
-        os.chmod(tmp, 0o600)  # it holds this PC's secret and the connector key
+        os.chmod(tmp, 0o600)  # it holds this PC's secret
     os.replace(tmp, path)
 
 
@@ -105,44 +110,84 @@ def _answer(r: requests.Response) -> dict:
 
 
 def ensure_linked(server: str = SERVER) -> dict:
-    """This PC's link to afedits.com, made now if it has none (or had one with another server)."""
+    """This PC's registration with afedits.com, made now if it has none (or afedits.com no longer knows it), with what
+    afedits.com says about it: linked (to an AF Edits account), account (its name) and link_url (a link that works
+    once, for an hour, to link it)."""
+    server = server.rstrip("/")
     s = load_settings()
-    if s.get("pc_secret") and s.get("key") and s.get("server") == server.rstrip("/"):
-        return s
+    for k in ("key", "connector_url"):  # (the connector keys of the first version: gone)
+        s.pop(k, None)
+    if s.get("pc_secret") and s.get("server") == server:
+        r = _post(server, "link", {}, s["pc_secret"])
+        if r.status_code != 401:
+            data = _answer(r)
+            s["mcp_url"] = data["mcp_url"]
+            save_settings(s)
+            return s | data
     data = _answer(_post(server, "register", {"platform": _platform_label()}))
-    s.update(server=server.rstrip("/"), pc_secret=data["pc_secret"], key=data["key"],
-             connector_url=data["connector_url"], mcp_url=data["mcp_url"])
+    s.update(server=server, pc_secret=data["pc_secret"], mcp_url=data["mcp_url"])
     save_settings(s)
-    return s
+    return s | data
 
 
-def new_link(s: dict) -> dict:
-    data = _answer(_post(s["server"], "key", {}, s["pc_secret"]))
-    s.update(key=data["key"], connector_url=data["connector_url"], mcp_url=data["mcp_url"])
-    save_settings(s)
-    return s
+def link_status(s: dict) -> dict:
+    """{linked, account, mcp_url} as afedits.com has it now."""
+    return _answer(_post(s["server"], "status", {}, s["pc_secret"]))
+
+
+def wait_linked(s: dict, minutes: float = 15, pause=None) -> str | None:
+    """Wait for the user to link this PC on the page; the account's name, or None if they didn't in time. pause(seconds)
+    waits between checks, and stops the wait by returning True (setup: the user pressed Enter)."""
+    pause = pause or (lambda seconds: time.sleep(seconds) or False)
+    end = time.monotonic() + minutes * 60
+    while time.monotonic() < end:
+        if pause(3):
+            return None
+        try:
+            st = link_status(s)
+        except (requests.RequestException, RuntimeError):
+            continue
+        if st.get("linked"):
+            return st.get("account") or "your account"
+    return None
+
+
+def open_link(s: dict) -> bool:
+    """Open the link page in the browser (only a link page on afedits.com itself)."""
+    link, server = s.get("link_url"), (s.get("server") or SERVER).rstrip("/")
+    if isinstance(link, str) and link.startswith(f"{server}{BASE}/link/") and re.fullmatch(r"[\x21-\x7e]{1,300}", link):
+        return preview.open_in_browser(link)
+    return False
 
 
 def unlink(s: dict) -> None:
     _answer(_post(s["server"], "unlink", {}, s["pc_secret"]))
-    for k in ("pc_secret", "key", "connector_url", "mcp_url"):
+    for k in ("pc_secret", "mcp_url"):
         s.pop(k, None)
     save_settings(s)
 
 
 def link_text(s: dict) -> str:
-    return "\n".join([
-        "Cloud AI apps (Grok, Meta Muse, ChatGPT, claude.ai, also on your phone):",
-        "  Add Footage Finder as a custom connector with this address:",
-        f"    {s['connector_url']}",
-        "  Grok: grok.com/connectors > New connector > Custom, then paste the address.",
-        "  Meta Muse, or any app that asks for the address and a key separately:",
-        f"    address  {s['mcp_url']}",
-        f"    key      {s['key']}",
-        "    In Muse, switch on all of Footage Finder's tools in the connector's settings.",
-        "  Keep the address and key private: anyone with them can make this PC download YouTube videos.",
+    """How to finish: link this PC (if it isn't), then connect AI apps by signing in to AF Edits."""
+    server = s.get("server") or SERVER
+    mcp_url = s.get("mcp_url") or f"{server}{BASE}/mcp"
+    lines = ["Cloud AI apps (Grok, Meta Muse, ChatGPT, claude.ai, also on your phone):"]
+    if s.get("linked"):
+        lines.append(f"  This PC is linked to the AF Edits account {s.get('account') or ''}".rstrip() + ".")
+    else:
+        lines += ["  First link this PC to your AF Edits account: open this link and sign in (it works once, for an hour):",
+                  f"    {s.get('link_url') or '(run: footage-finder-relay --link)'}"]
+    lines += [
+        f"  {'Add' if s.get('linked') else 'Then add'} Footage Finder to the AI app as a custom connector with this address, and sign",
+        "  in with the same AF Edits account when it asks:",
+        f"    {mcp_url}",
+        "  Grok: grok.com/connectors > New connector > Custom, paste the address, then sign in.",
+        "  Meta Muse takes a key instead of signing in: make one on your Footage Finder page,",
+        f"    {server}{BASE}/account",
+        "    then give Muse the address and the key, and switch on all of Footage Finder's tools in its settings.",
         "  Your PC has to be on and awake for it to work.",
-    ])
+    ]
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------- what the AI can ask for
@@ -286,19 +331,21 @@ class Relay:
             return 0.0
 
     def _reload_settings(self) -> None:
-        """Setup run again (a new folder or resolution) while this was running: use the new ones."""
+        """Setup run again (a new folder or resolution, or registered afresh) while this was running: use the new ones."""
         mtime = self._settings_mtime()
         if mtime != self._mtime:
             self._mtime = mtime
             fresh = load_settings()
-            if fresh.get("pc_secret") == self.s.get("pc_secret"):
+            if fresh.get("pc_secret") and fresh.get("server"):  # (unlinked: the next ask is refused and it stops)
                 self.s = fresh
+                self.server = fresh["server"].rstrip("/")
+                self.http.headers["Authorization"] = f"Bearer {fresh['pc_secret']}"
                 apply_settings(fresh)
 
     def run(self) -> int:
         threading.Thread(target=self._push_jobs, daemon=True).start()
         log.info("Footage Finder %s: connecting to %s", VERSION, self.server)
-        delay, backoff, connected = 0.0, 2.0, None
+        delay, backoff, connected, linked = 0.0, 2.0, None, None
         while not self.stopping.is_set():
             if delay:
                 self.stopping.wait(delay)
@@ -331,6 +378,10 @@ class Relay:
                 data = r.json()
             except ValueError:
                 data = {}
+            if data.get("linked") is False and linked is not False:
+                log.warning("This PC isn't linked to an AF Edits account, so no AI app can reach it. "
+                            "Run: footage-finder-relay --link")
+            linked = data.get("linked")
             for cmd in data.get("commands") or []:
                 if isinstance(cmd, dict):
                     self.pool.submit(self._do, cmd)
@@ -386,15 +437,14 @@ def _single_instance():
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="footage-finder-relay", description=__doc__.splitlines()[0])
     g = p.add_mutually_exclusive_group()
-    g.add_argument("--link", action="store_true", help="show the address to give AI apps")
-    g.add_argument("--new-link", action="store_true", help="make a new address; the old one stops working")
+    g.add_argument("--link", action="store_true", help="link this PC to your AF Edits account, or show how to connect AI apps")
     g.add_argument("--unlink", action="store_true", help="disconnect this PC and stop starting at sign-in")
     args = p.parse_args(argv)
 
     s = load_settings()
-    if args.link or args.new_link or args.unlink:
+    if args.link or args.unlink:
         if not s.get("pc_secret"):
-            print("This PC isn't linked for cloud AI apps. Run the Footage Finder install line to set it up.")
+            print("This PC isn't set up for cloud AI apps. Run the Footage Finder install line to set it up.")
             return 1
         try:
             if args.unlink:
@@ -404,12 +454,20 @@ def main(argv: list[str] | None = None) -> int:
                 autostart.remove()
                 print("Disconnected. Cloud AI apps can't reach this PC any more.")
                 return 0
-            if args.new_link:
-                s = new_link(s)
-                print("New address made. The old one has stopped working.\n")
+            secret = s["pc_secret"]
+            s = ensure_linked(s.get("server") or SERVER)
         except (requests.RequestException, RuntimeError) as e:
-            print(f"Couldn't reach afedits.com: {e}")
+            print(f"Couldn't reach afedits.com: {type(e).__name__ if isinstance(e, requests.RequestException) else e}")
             return 1
+        if s["pc_secret"] != secret:  # (afedits.com had forgotten it: registered afresh, so start it again)
+            from . import autostart
+
+            try:
+                autostart.install()
+            except OSError:
+                pass
+        if not s.get("linked") and open_link(s):
+            print("Sign in to AF Edits on the page that just opened in your browser to link this PC.\n")
         print(link_text(s))
         return 0
 

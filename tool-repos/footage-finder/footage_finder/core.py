@@ -10,10 +10,11 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import yt_dlp
-from yt_dlp.utils import match_filter_func
+from yt_dlp.utils import download_range_func, match_filter_func
 
 # Macs call the videos folder "Movies"; Windows and Linux call it "Videos".
 DEFAULT_FOLDER = Path.home() / ("Movies" if sys.platform == "darwin" else "Videos") / "Stock Footage"
@@ -67,7 +68,25 @@ def _ffmpeg_path() -> str:
         return found
     import imageio_ffmpeg
 
-    return imageio_ffmpeg.get_ffmpeg_exe()
+    bundled = Path(imageio_ffmpeg.get_ffmpeg_exe())
+    # It's called ffmpeg-linux-x86_64-v7 or the like, and parts of yt-dlp only look for "ffmpeg" on PATH.
+    # So it gets that name in a folder of its own, and the folder goes on this program's PATH.
+    name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+    for home in (Path(tempfile.gettempdir()), Path.home() / ".cache"):
+        named = home / "footage-finder-bin" / name
+        try:
+            named.parent.mkdir(parents=True, exist_ok=True)
+            if not named.exists() or named.stat().st_size != bundled.stat().st_size:
+                named.unlink(missing_ok=True)
+                try:
+                    named.symlink_to(bundled)
+                except OSError:
+                    shutil.copy2(bundled, named)
+            os.environ["PATH"] = f"{named.parent}{os.pathsep}{os.environ.get('PATH', '')}"
+            return str(named)
+        except OSError:
+            continue
+    return str(bundled)
 
 
 def _js_runtimes() -> dict:
@@ -103,10 +122,15 @@ def search(query: str, max_results: int = 10, max_minutes: float | None = None) 
     """Search YouTube. Returns title, url, channel, duration and views for each result."""
     max_results = max(1, min(int(max_results), 50))
     # Fetch extra when filtering by length, so the filter still leaves enough results.
-    fetch = min(max_results * 3, 60) if max_minutes else max_results
+    fetch = min(max_results * 8, 100) if max_minutes else max_results
     opts = _base_opts() | {"extract_flat": "in_playlist", "skip_download": True}
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(f"ytsearch{fetch}:{query}", download=False)
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(f"ytsearch{fetch}:{query}", download=False)
+    except Exception as e:
+        raise Unreachable(_short_error(e)) from None
+    if not (info or {}).get("entries") and check()["youtube"] is not True:
+        raise Unreachable(BLOCKED)  # (yt-dlp calls that "nothing found")
 
     results = []
     for entry in (info or {}).get("entries") or []:
@@ -185,7 +209,7 @@ def target_folder(folder_name: str | None = None) -> Path:
     return folder
 
 
-def _download_opts(folder: Path, max_resolution: int, max_minutes: float | None, verbose: bool) -> dict:
+def _download_opts(folder: Path, max_resolution: int, max_minutes: float | None, verbose: bool, part: tuple | None = None) -> dict:
     opts = _base_opts(verbose) | {
         # H.264 + AAC first: DaVinci Resolve (free) plays it reliably. Then anything that merges to mp4.
         "format": "bv*[vcodec^=avc1]+ba[acodec^=mp4a]/b[vcodec^=avc1]/bv*+ba/b",
@@ -200,9 +224,26 @@ def _download_opts(folder: Path, max_resolution: int, max_minutes: float | None,
         "windowsfilenames": True,
         "overwrites": False,
     }
-    if max_minutes:
+    if part:  # only that stretch is fetched, so a two-hour video costs no more than the seconds that are wanted
+        a, b = part
+        opts["download_ranges"] = download_range_func(None, [(a, b)])
+        opts["force_keyframes_at_cuts"] = True
+        opts["outtmpl"] = str(folder / f"%(title).70B [%(id)s] {_stamp(a)}-{_stamp(b)}.%(ext)s")
+    elif max_minutes:
         opts["match_filter"] = match_filter_func(f"duration <=? {int(max_minutes * 60)}")
     return opts
+
+
+def _stamp(t: float) -> str:
+    return f"{int(t) // 60}m{int(t) % 60:02d}s"
+
+
+def seconds(text: str) -> float:
+    """1:30, 90 or 1:02:03 as seconds."""
+    out = 0.0
+    for p in str(text).strip().split(":"):
+        out = out * 60 + float(p)
+    return out
 
 
 def download(
@@ -211,9 +252,10 @@ def download(
     max_resolution: int = 1080,
     max_minutes: float | None = 30,
     verbose: bool = False,
+    part: tuple | None = None,
 ) -> dict:
-    """Download one video into folder as mp4. Never raises; returns a result dict."""
-    opts = _download_opts(folder, max_resolution, max_minutes, verbose)
+    """Download one video into folder as mp4, or only part of it: (from, to) in seconds. Never raises; returns a result dict."""
+    opts = _download_opts(folder, max_resolution, max_minutes, verbose, part)
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=True)
@@ -247,13 +289,55 @@ def download(
     return result
 
 
+BLOCKED = (
+    "This computer can't reach YouTube: its network settings block it. That's normal in an AI app's own sandbox. "
+    "Ways round it: if the app lets its person allow sites for code (claude.ai has that under Settings, Capabilities), allow youtube.com, "
+    "googlevideo.com and ytimg.com with everything under them; or run Footage Finder on the person's own computer, where the AI can "
+    "use it through https://afedits.com/toolrepos/footage-finder. For free footage with no YouTube: https://afedits.com/ai"
+)
+_BLOCKED_SIGNS = ("403 forbidden", "tunnel connection failed", "proxyerror", "unable to connect to proxy", "name resolution",
+                  "name or service not known", "getaddrinfo", "network is unreachable", "connection refused", "connection reset", "host_not_allowed",
+                  "nodename nor servname", "no address associated", "certificate verify failed", "timed out")
+
+
+class Unreachable(Exception):
+    """YouTube can't be reached from here at all."""
+
+
+def check() -> dict:
+    """What works here: {youtube, video_files, ffmpeg, python, folder}. Each is True, or what's wrong with it."""
+    import requests
+
+    def reach(url: str):
+        try:
+            code = requests.get(url, timeout=12, stream=True).status_code
+            return True if code < 400 or code == 404 else f"blocked here (HTTP {code})"
+        except Exception as e:
+            return f"can't be reached ({type(e).__name__})"
+
+    out = {"python": sys.version.split()[0], "youtube": reach("https://www.youtube.com/robots.txt"),
+           "video_files": reach("https://redirector.googlevideo.com/robots.txt")}
+    try:
+        out["ffmpeg"] = bool(_ffmpeg_path())
+    except Exception as e:
+        out["ffmpeg"] = f"missing: {e}"
+    try:
+        out["folder"] = str(footage_dir())
+    except OSError as e:
+        out["folder"] = f"can't be written: {e}. Set FOOTAGE_DIR to a folder that can"
+    return out
+
+
 def _short_error(e: Exception) -> str:
     msg = str(e).replace("ERROR: ", "").strip()
-    if "not a bot" in msg:
+    if "not a bot" in msg or "Sign in to confirm" in msg:
         return (
-            "YouTube asked to confirm this isn't a bot. Usually temporary; try again later, "
-            "or from a home internet connection rather than a VPN."
+            "YouTube asked to confirm this isn't a bot. It does that to servers and AI sandboxes, and trying again there rarely helps: "
+            "run Footage Finder on a home computer instead (https://afedits.com/toolrepos/footage-finder). On one already, it's "
+            "usually temporary; try later, without a VPN."
         )
+    if any(s in msg.lower() for s in _BLOCKED_SIGNS) and check()["youtube"] is not True:
+        return BLOCKED
     return msg.splitlines()[0][:300] if msg else type(e).__name__
 
 

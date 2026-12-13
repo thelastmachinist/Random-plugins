@@ -1,9 +1,9 @@
 [project]
 name = "footage-finder"
-version = "0.1.0"
+version = "0.2.0"
 description = "Ask an AI to find YouTube videos and download them as mp4 into a stock footage folder."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 dependencies = [
     "yt-dlp[default]",
     "mcp>=2.3,<3",

@@ -101,6 +101,25 @@ uv run --directory "PATH/TO/footage-finder" footage-finder-relay --link
 log is in `%APPDATA%\footage-finder\relay.log` on Windows and `~/.config/footage-finder/relay.log`
 on a Mac.
 
+## In an AI's own sandbox, or a script
+
+It also runs where there's no browser and nobody to type, like the sandbox an AI app runs code in. It needs Python 3.10 or
+newer and nothing else (it brings its own ffmpeg):
+
+```
+pip install "git+https://github.com/thelastmachinist/random-plugins#subdirectory=tool-repos/footage-finder"
+footage-finder --check
+footage-finder "rain city night b-roll" --max-minutes 5 --json
+footage-finder "rain city night b-roll" --max-minutes 5 --pick "1 3"
+footage-finder --url "https://www.youtube.com/watch?v=VIDEO" --from 0:10 --to 0:15 --res 720
+```
+
+- `--check` says whether it works there. Many sandboxes block YouTube, and it says what to do about that.
+- `--from` and `--to` fetch only that stretch, so a few seconds of a ten-hour video take half a minute.
+- `FOOTAGE_DIR=./clips` sets where files go. `--json` makes the answer easy to read for a program. It ends with 0 when everything
+  was saved, 1 when something wasn't and 2 when YouTube can't be reached.
+- `python -m footage_finder` is the same thing where `footage-finder` isn't on PATH.
+
 ## Using it
 
 Just ask, for example:
